@@ -1,0 +1,16 @@
+Django==5.2.19
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+djangorestframework-camel-case==1.4.2
+drf-spectacular==0.30.0
+django-cors-headers==4.9.0
+django-environ==0.14.0
+django-storages==1.14.6
+psycopg[binary]==3.3.9
+redis==8.2.0
+celery[redis]==5.7.0
+httpx==0.29.0
+resend==2.56.2
+Pillow==13.0.0
+shortuuid==1.0.13
+gunicorn==27.0.1
