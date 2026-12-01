@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     # ours
     "apps.core",
     "apps.accounts",
+    "apps.merchants",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,24 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Uploads: an S3-compatible bucket when configured, else MEDIA_ROOT (development)
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="") or None
+AWS_S3_CUSTOM_DOMAIN = (
+    env("CDN_BASE_URL", default="").removeprefix("https://").removeprefix("http://").rstrip("/") or None
+)
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = False  # public product images; nothing private is uploaded
+AWS_S3_FILE_OVERWRITE = False
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage"
+        if AWS_STORAGE_BUCKET_NAME
+        else "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 # ---- API ----------------------------------------------------------------------------
 

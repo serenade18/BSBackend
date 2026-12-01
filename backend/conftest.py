@@ -10,6 +10,11 @@ def _clear_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _media_in_tmp(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"  # uploads never land in the repo
+
+
 @pytest.fixture
 def api():
     return APIClient()

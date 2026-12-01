@@ -1,9 +1,9 @@
 import shortuuid
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from apps.core.fields import PhoneNumberField
 from apps.core.kenya import COUNTY_CHOICES
 from apps.core.models import TimeStamped
 from apps.core.phone import normalize_phone
@@ -41,7 +41,7 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin, TimeStamped):
     public_id = models.CharField(max_length=16, unique=True, default=new_user_id, editable=False)
     email = models.EmailField(unique=True)
-    phone = models.CharField(max_length=12, unique=True, help_text="2547XXXXXXXX")
+    phone = PhoneNumberField(unique=True)
     first_name = models.CharField(max_length=80)
     last_name = models.CharField(max_length=80)
     is_staff = models.BooleanField(default=False)
@@ -64,10 +64,6 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStamped):
     def clean(self):
         super().clean()
         self.email = self.email.strip().lower()
-        normalized = normalize_phone(self.phone)
-        if not normalized:
-            raise ValidationError({"phone": "Enter a Kenyan mobile number, like 0712 345 678."})
-        self.phone = normalized
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
@@ -87,7 +83,7 @@ class Address(TimeStamped):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
     label = models.CharField(max_length=40, help_text='"Home", "Office" or the buyer\'s own name for it')
     name = models.CharField(max_length=120, help_text="Who receives deliveries here")
-    phone = models.CharField(max_length=12, help_text="2547XXXXXXXX")
+    phone = PhoneNumberField()
     county = models.CharField(max_length=40, choices=COUNTY_CHOICES)
     town = models.CharField(max_length=80)
     address = models.CharField(max_length=200)

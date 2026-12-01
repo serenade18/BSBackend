@@ -35,3 +35,4 @@ cd backend
 
 - `core`: phone helpers, base model, pagination, `IsStaff`, `GET /api/health/`
 - `accounts`: users, sign-in with JWT cookies, profile, passwords, saved addresses
+- `merchants`: official brand stores (Django admin only); a paused store's products are hidden

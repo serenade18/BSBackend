@@ -6,6 +6,7 @@ drf-spectacular==0.30.0
 django-cors-headers==4.9.0
 django-environ==0.14.0
 django-storages==1.14.6
+boto3==1.44.17
 psycopg[binary]==3.3.9
 redis==8.2.0
 celery[redis]==5.7.0
