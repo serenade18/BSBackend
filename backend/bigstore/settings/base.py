@@ -74,8 +74,8 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"  # Django admin on
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "apps.accounts.validators.LetterAndNumberValidator"},
+    {"NAME": "apps.accounts.validators.CommonPasswordValidator"},
 ]
 
 LANGUAGE_CODE = "en"
@@ -91,7 +91,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 # ---- API ----------------------------------------------------------------------------
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_RENDERER_CLASSES": ["djangorestframework_camel_case.render.CamelCaseJSONRenderer"],
     "DEFAULT_PARSER_CLASSES": [
@@ -107,6 +107,7 @@ REST_FRAMEWORK = {
         "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/hour"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),  # 1 behind a load balancer, so throttles see the real IP
     "JSON_UNDERSCOREIZE": {"no_underscore_before_number": True},
 }
 

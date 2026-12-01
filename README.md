@@ -1,1 +1,37 @@
 # BSBackend
+
+Django API for Bigstore Kenya. The build spec is in [docs/backend-spec.md](docs/backend-spec.md).
+
+## Run it
+
+With Docker:
+
+```sh
+cd backend
+cp ../.env.example .env   # set DJANGO_SECRET_KEY
+docker compose up         # http://localhost:8000/api/health/ and /api/docs/
+```
+
+Without Docker (Python 3.12+, Postgres and Redis running):
+
+```sh
+python -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
+cd backend
+cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH_COOKIE_SECURE=false
+../.venv/bin/python manage.py migrate
+../.venv/bin/python manage.py runserver
+```
+
+## Checks
+
+```sh
+cd backend
+../.venv/bin/ruff check .
+../.venv/bin/pytest
+../.venv/bin/python manage.py spectacular --file /tmp/schema.yml --validate
+```
+
+## Apps built so far
+
+- `core`: phone helpers, base model, pagination, `IsStaff`, `GET /api/health/`
+- `accounts`: users, sign-in with JWT cookies, profile, passwords, saved addresses

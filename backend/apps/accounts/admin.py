@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 
-from .models import User
+from .models import Address, User
 
 
 class UserCreateForm(AdminUserCreationForm):
@@ -17,8 +17,24 @@ class UserEditForm(UserChangeForm):
         fields = "__all__"
 
 
+class AddressInline(admin.TabularInline):
+    model = Address
+    extra = 0
+    fields = ["label", "name", "phone", "county", "town", "address", "notes", "is_default"]
+
+
+@admin.register(Address)
+class AddressAdmin(admin.ModelAdmin):
+    list_display = ["label", "user", "name", "county", "town", "is_default", "created_at"]
+    list_filter = ["county", "is_default"]
+    search_fields = ["public_id", "user__email", "name", "phone", "town", "address"]
+    raw_id_fields = ["user"]
+    readonly_fields = ["public_id", "created_at", "updated_at"]
+
+
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
+    inlines = [AddressInline]
     add_form = UserCreateForm
     form = UserEditForm
     ordering = ["-date_joined"]

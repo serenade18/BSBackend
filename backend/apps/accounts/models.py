@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from apps.core.kenya import COUNTY_CHOICES
 from apps.core.models import TimeStamped
 from apps.core.phone import normalize_phone
 
@@ -73,3 +74,34 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStamped):
 
     def get_short_name(self):
         return self.first_name
+
+
+def new_address_id() -> str:
+    return f"a_{shortuuid.ShortUUID().random(length=10)}"
+
+
+class Address(TimeStamped):
+    """A saved delivery address. Each buyer has at most one default (enforced by a constraint)."""
+
+    public_id = models.CharField(max_length=16, unique=True, default=new_address_id, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
+    label = models.CharField(max_length=40, help_text='"Home", "Office" or the buyer\'s own name for it')
+    name = models.CharField(max_length=120, help_text="Who receives deliveries here")
+    phone = models.CharField(max_length=12, help_text="2547XXXXXXXX")
+    county = models.CharField(max_length=40, choices=COUNTY_CHOICES)
+    town = models.CharField(max_length=80)
+    address = models.CharField(max_length=200)
+    notes = models.CharField(max_length=300, blank=True)
+    is_default = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-is_default", "created_at", "id"]
+        verbose_name_plural = "addresses"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"], condition=models.Q(is_default=True), name="one_default_address_per_user"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.label}: {self.address}, {self.town}"
