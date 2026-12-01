@@ -3,6 +3,7 @@
 Errors are Django ValidationErrors keyed by field; the API turns them into 400 {"field": ["message"]}.
 """
 
+import hmac
 import logging
 from dataclasses import dataclass
 
@@ -15,7 +16,7 @@ from django.utils import timezone
 from apps.core.phone import mask, normalize_phone
 
 from .models import Address, User
-from .tokens import revoke_all_sessions
+from .tokens import BUYER, Kind, kind_of, revoke_all_sessions
 from .validators import first_password_problem
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,14 @@ BAD_LOGIN = "That email or phone number and password don't match. Check them and
 WRONG_CURRENT_PASSWORD = "That isn't your current password."
 SAME_PASSWORD = "Choose a password you haven't used here."
 BAD_RESET_LINK = "This reset link has expired or has already been used. Ask for a new one."
+ADMIN_SIGNUP_OFF = "Admin sign-up is turned off."
+WRONG_ADMIN_CODE = "That admin code isn't right. Ask a Bigstore admin for it."
+ADMIN_EMAIL_TAKEN = "An account with this email already exists."
+ADMIN_PHONE_TAKEN = "This number is already linked to an account."
+
+
+class AdminSignupClosed(Exception):
+    message = ADMIN_SIGNUP_OFF
 
 
 class LoginFailed(Exception):
@@ -57,8 +66,8 @@ def _taken_errors(email: str, phone: str, exclude: User | None, email_msg: str, 
     return errors
 
 
-def register(data: Registration) -> User:
-    errors = _taken_errors(data.email, data.phone, None, EMAIL_TAKEN, PHONE_TAKEN)
+def _create_account(data: Registration, email_msg: str, phone_msg: str, **extra) -> User:
+    errors = _taken_errors(data.email, data.phone, None, email_msg, phone_msg)
     if errors:
         raise ValidationError(errors)
     problem = first_password_problem(data.password)
@@ -73,14 +82,40 @@ def register(data: Registration) -> User:
                 first_name=data.first_name,
                 last_name=data.last_name,
                 marketing_opt_in=data.marketing_opt_in,
+                **extra,
             )
     except IntegrityError:
         # Someone registered the same email or number a moment ago
         raise ValidationError(
-            _taken_errors(data.email, data.phone, None, EMAIL_TAKEN, PHONE_TAKEN) or {"email": [EMAIL_TAKEN]}
+            _taken_errors(data.email, data.phone, None, email_msg, phone_msg) or {"email": [email_msg]}
         ) from None
     mark_signed_in(user)
-    logger.info("Registered %s (phone %s)", user.public_id, mask(user.phone))
+    return user
+
+
+def register(data: Registration) -> User:
+    """A buyer account (the store)."""
+    user = _create_account(data, EMAIL_TAKEN, PHONE_TAKEN)
+    logger.info("Registered buyer %s (phone %s)", user.public_id, mask(user.phone))
+    return user
+
+
+def check_admin_code(code: str) -> None:
+    """The shared admin sign-up code (ADMIN_SIGNUP_CODE). Checked before anything else, so the
+    sign-up form can't be used to find out which emails have accounts."""
+    expected = settings.ADMIN_SIGNUP_CODE
+    if not expected:
+        raise AdminSignupClosed
+    if not hmac.compare_digest((code or "").strip().encode(), expected.encode()):
+        raise ValidationError({"signup_code": [WRONG_ADMIN_CODE]})
+
+
+def register_admin(data: Registration, code: str) -> User:
+    """A staff account for the /admin back office. Admin and buyer accounts are separate:
+    an email or number already used by either kind can't be reused."""
+    check_admin_code(code)
+    user = _create_account(data, ADMIN_EMAIL_TAKEN, ADMIN_PHONE_TAKEN, is_staff=True)
+    logger.warning("New admin account %s created with the sign-up code", user.public_id)
     return user
 
 
@@ -95,12 +130,13 @@ def find_by_identifier(identifier: str) -> User | None:
     return User.objects.filter(email__iexact=value).first()
 
 
-def authenticate(identifier: str, password: str) -> User:
+def authenticate(identifier: str, password: str, kind: Kind = BUYER) -> User:
+    """Buyers sign in to the store and admins to /admin; the wrong kind fails like a wrong password."""
     user = find_by_identifier(identifier)
     if user is None:
         User().set_password(password or "")  # same work as a real check, so timing doesn't reveal accounts
         raise LoginFailed
-    if not user.check_password(password or "") or not user.is_active:
+    if not user.check_password(password or "") or not user.is_active or kind_of(user) != kind:
         raise LoginFailed
     mark_signed_in(user)
     return user
@@ -155,8 +191,9 @@ def reset_link(user: User) -> str:
 
 
 def request_password_reset(email: str) -> None:
-    """Same outcome whether or not the account exists, so the API can't be used to find accounts."""
-    user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
+    """Same outcome whether or not the account exists, so the API can't be used to find accounts.
+    Buyer accounts only: the link opens the store's /reset-password page."""
+    user = User.objects.filter(email__iexact=email.strip(), is_active=True, is_staff=False).first()
     if user is None:
         logger.info("Password reset asked for an email with no account")
         return
@@ -166,7 +203,7 @@ def request_password_reset(email: str) -> None:
 
 
 def confirm_password_reset(uid: str, token: str, new_password: str) -> User:
-    user = User.objects.filter(public_id=uid, is_active=True).first()
+    user = User.objects.filter(public_id=uid, is_active=True, is_staff=False).first()
     if user is None or not default_token_generator.check_token(user, token):
         raise ValidationError({"token": [BAD_RESET_LINK]})
     problem = first_password_problem(new_password, user)

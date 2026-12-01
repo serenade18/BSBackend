@@ -4,6 +4,8 @@ import pytest
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.accounts.tokens import issue_tokens
+
 from .conftest import sign_in
 from .factories import UserFactory
 
@@ -26,7 +28,7 @@ def test_me_with_the_access_cookie(signed_in, user):
 
 
 def test_me_with_a_bearer_token(api, user):
-    access = str(RefreshToken.for_user(user).access_token)
+    access = str(issue_tokens(user, remember=False).access_token)
     res = api.get(ME, HTTP_AUTHORIZATION=f"Bearer {access}")
     assert res.status_code == 200
     assert res.json()["email"] == user.email
@@ -59,7 +61,7 @@ def test_cookie_writes_need_the_csrf_header(user):
 
 def test_bearer_writes_do_not_need_csrf(user):
     client = APIClient(enforce_csrf_checks=True)
-    access = str(RefreshToken.for_user(user).access_token)
+    access = str(issue_tokens(user, remember=False).access_token)
     res = client.patch(ME, {"firstName": "Janet"}, format="json", HTTP_AUTHORIZATION=f"Bearer {access}")
     assert res.status_code == 200
 

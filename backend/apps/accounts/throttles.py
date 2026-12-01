@@ -22,6 +22,12 @@ class PasswordResetThrottle(_IPThrottle):
     scope = "password_reset"
 
 
+class AdminSignupThrottle(_IPThrottle):
+    """Guards the shared admin code against guessing."""
+
+    scope = "admin_signup"
+
+
 class LoginIdentifierThrottle(SimpleRateThrottle):
     """Per account being tried, whatever IP the attempts come from. '0712…' and '+254 712…' count as one."""
 

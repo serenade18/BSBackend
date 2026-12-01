@@ -1,8 +1,54 @@
-"""Merchant rules used by the other apps."""
+"""Merchant rules. Staff manage stores from /admin through these."""
 
-from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 
 from .models import Merchant
+
+NAME_TAKEN = "A store with this name already exists."
+
+
+def _check_name(name: str, exclude: Merchant | None = None) -> None:
+    others = Merchant.objects.exclude(pk=exclude.pk) if exclude else Merchant.objects.all()
+    if others.filter(name__iexact=name).exists():
+        raise ValidationError({"name": [NAME_TAKEN]})
+
+
+def _save(merchant: Merchant) -> Merchant:
+    try:
+        with transaction.atomic():
+            merchant.save()
+    except IntegrityError:
+        raise ValidationError({"name": [NAME_TAKEN]}) from None  # a store with this name was added just now
+    return merchant
+
+
+def create_merchant(*, name: str, brand: str, logo=None, **fields) -> Merchant:
+    """New stores start approved unless a status is given."""
+    name, brand = name.strip(), brand.strip()
+    _check_name(name)
+    merchant = Merchant(name=name, brand=brand, **fields)
+    if logo is not None:
+        merchant.logo = logo  # re-encoded when saved
+    return _save(merchant)
+
+
+def update_merchant(merchant: Merchant, *, remove_logo: bool = False, logo=None, **fields) -> Merchant:
+    """Any of name, brand, status, contact_email, contact_phone, payout_reference; a new logo or remove_logo.
+    The slug (the store's id) stays the same when the store is renamed."""
+    if "name" in fields:
+        fields["name"] = fields["name"].strip()
+        _check_name(fields["name"], exclude=merchant)
+    if "brand" in fields:
+        fields["brand"] = fields["brand"].strip()
+    for key, value in fields.items():
+        setattr(merchant, key, value)
+    if logo is not None:
+        merchant.logo = logo
+    elif remove_logo and merchant.logo:
+        merchant.logo.delete(save=False)
+        merchant.logo = None
+    return _save(merchant)
 
 
 @transaction.atomic

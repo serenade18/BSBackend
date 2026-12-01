@@ -22,6 +22,12 @@ class UserFactory(factory.django.DjangoModelFactory):
             obj.save()
 
 
+class AdminFactory(UserFactory):
+    email = factory.Sequence(lambda n: f"staff{n}@bigstore.co.ke")
+    phone = factory.Sequence(lambda n: f"2541{n:08d}")
+    is_staff = True
+
+
 class AddressFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Address

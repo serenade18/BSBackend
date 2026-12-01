@@ -1,6 +1,5 @@
 import contextlib
 
-from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -14,10 +13,12 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import services
-from .authentication import enforce_csrf
-from .models import Address
+from .admin_api import AdminOnly
+from .authentication import enforce_csrf, token_fits
+from .models import Address, User
 from .serializers import (
     AddressSerializer,
+    AdminSignupSerializer,
     LoginSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
@@ -26,8 +27,14 @@ from .serializers import (
     RegisterSerializer,
     UserSerializer,
 )
-from .throttles import LoginIdentifierThrottle, LoginIPThrottle, PasswordResetThrottle, RegisterThrottle
-from .tokens import clear_auth_cookies, issue_tokens, set_auth_cookies
+from .throttles import (
+    AdminSignupThrottle,
+    LoginIdentifierThrottle,
+    LoginIPThrottle,
+    PasswordResetThrottle,
+    RegisterThrottle,
+)
+from .tokens import ADMIN, BUYER, Kind, clear_auth_cookies, cookie_names, issue_tokens, set_auth_cookies
 
 SESSION_ENDED = "Your session has ended. Sign in again."
 
@@ -42,9 +49,9 @@ def _signed_in(request, user, remember: bool, status_code=status.HTTP_200_OK) ->
     return response
 
 
-def _remembered(request) -> bool:
+def _remembered(request, kind: Kind) -> bool:
     """Whether this browser's current session was "keep me signed in"."""
-    raw = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH)
+    raw = request.COOKIES.get(cookie_names(kind)["refresh"])
     if not raw:
         return False
     try:
@@ -75,6 +82,7 @@ class RegisterView(PublicAuthView):
 
 @extend_schema(tags=["auth"])
 class LoginView(PublicAuthView):
+    kind: Kind = BUYER
     throttle_classes = [LoginIPThrottle, LoginIdentifierThrottle]
 
     @extend_schema(request=LoginSerializer, responses={200: UserSerializer, 401: _detail(services.BAD_LOGIN)})
@@ -83,7 +91,9 @@ class LoginView(PublicAuthView):
         if not data.is_valid():
             return Response({"detail": services.BAD_LOGIN}, status=status.HTTP_401_UNAUTHORIZED)
         try:
-            user = services.authenticate(data.validated_data["identifier"], data.validated_data["password"])
+            user = services.authenticate(
+                data.validated_data["identifier"], data.validated_data["password"], kind=self.kind
+            )
         except services.LoginFailed:
             return Response({"detail": services.BAD_LOGIN}, status=status.HTTP_401_UNAUTHORIZED)
         return _signed_in(request, user, remember=data.validated_data["remember"])
@@ -93,12 +103,16 @@ class LoginView(PublicAuthView):
 class RefreshView(PublicAuthView):
     """Rotates the refresh cookie (the old one is blacklisted) and issues a new access cookie."""
 
+    kind: Kind = BUYER
+
     @extend_schema(request=None, responses={204: None, 401: _detail(SESSION_ENDED)})
     def post(self, request):
-        raw = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH)
+        raw = request.COOKIES.get(cookie_names(self.kind)["refresh"])
         if not raw:
             return self._ended()
         enforce_csrf(request)
+        if not self._fits(raw):
+            return self._ended()
         serializer = TokenRefreshSerializer(data={"refresh": raw})
         try:
             serializer.is_valid(raise_exception=True)
@@ -109,23 +123,34 @@ class RefreshView(PublicAuthView):
         set_auth_cookies(response, refresh)
         return response
 
+    def _fits(self, raw: str) -> bool:
+        """The token is this kind's, and the account is still that kind (e.g. not demoted from staff)."""
+        try:
+            token = RefreshToken(raw, verify=True)
+        except TokenError:
+            return False
+        user = User.objects.filter(public_id=token.get("sub")).first()
+        return user is not None and token_fits(self.kind, token, user)
+
     def _ended(self):
         response = Response({"detail": SESSION_ENDED}, status=status.HTTP_401_UNAUTHORIZED)
-        clear_auth_cookies(response)
+        clear_auth_cookies(response, self.kind)
         return response
 
 
 @extend_schema(tags=["auth"])
 class LogoutView(PublicAuthView):
+    kind: Kind = BUYER
+
     @extend_schema(request=None, responses={204: None})
     def post(self, request):
-        raw = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH)
+        raw = request.COOKIES.get(cookie_names(self.kind)["refresh"])
         if raw:
             enforce_csrf(request)
             with contextlib.suppress(TokenError):  # already invalid: nothing to revoke
                 RefreshToken(raw).blacklist()
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        clear_auth_cookies(response)
+        clear_auth_cookies(response, self.kind)
         return response
 
 
@@ -154,7 +179,7 @@ class PasswordChangeView(APIView):
     def post(self, request):
         data = PasswordChangeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        remember = _remembered(request)
+        remember = _remembered(request, ADMIN if request.user.is_staff else BUYER)
         services.change_password(
             request.user, data.validated_data["current_password"], data.validated_data["new_password"]
         )
@@ -186,8 +211,57 @@ class PasswordResetConfirmView(PublicAuthView):
         data.is_valid(raise_exception=True)
         services.confirm_password_reset(**data.validated_data)
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        clear_auth_cookies(response)  # sign in again with the new password
+        clear_auth_cookies(response, BUYER)  # sign in again with the new password
         return response
+
+
+# ---- Admin accounts (the /admin back office) -------------------------------------------------
+# Separate from buyer accounts: own sign-up (gated by ADMIN_SIGNUP_CODE), own cookies, own endpoints.
+
+
+@extend_schema(tags=["admin auth"])
+class AdminSignupView(PublicAuthView):
+    throttle_classes = [AdminSignupThrottle]
+
+    @extend_schema(
+        request=AdminSignupSerializer,
+        responses={201: UserSerializer, 400: _detail("Field errors"), 403: _detail(services.ADMIN_SIGNUP_OFF)},
+    )
+    def post(self, request):
+        data = AdminSignupSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        fields = dict(data.validated_data)
+        code = fields.pop("signup_code")
+        try:
+            user = services.register_admin(services.Registration(**fields), code)
+        except services.AdminSignupClosed:
+            return Response({"detail": services.ADMIN_SIGNUP_OFF}, status=status.HTTP_403_FORBIDDEN)
+        return _signed_in(request, user, remember=False, status_code=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["admin auth"])
+class AdminLoginView(LoginView):
+    kind = ADMIN
+
+
+@extend_schema(tags=["admin auth"])
+class AdminRefreshView(RefreshView):
+    kind = ADMIN
+
+
+@extend_schema(tags=["admin auth"])
+class AdminLogoutView(LogoutView):
+    kind = ADMIN
+
+
+@extend_schema(tags=["admin auth"])
+class AdminMeView(AdminOnly, MeView):
+    pass
+
+
+@extend_schema(tags=["admin auth"])
+class AdminPasswordChangeView(AdminOnly, PasswordChangeView):
+    pass
 
 
 # ---- Addresses ----------------------------------------------------------------------------

@@ -64,3 +64,13 @@ def reencode_if_new(field_file) -> None:
     if field_file and not getattr(field_file, "_committed", True):
         clean = reencode(field_file.file)
         field_file.save(clean.name, clean, save=False)
+
+
+def image_asset(field_file, alt: str, request=None, width: int | None = None, height: int | None = None) -> dict | None:
+    """The frontend's ImageAsset: {src, width, height, alt}, with an absolute src."""
+    if not field_file:
+        return None
+    src = field_file.url
+    if request is not None and src.startswith("/"):
+        src = request.build_absolute_uri(src)
+    return {"src": src, "width": width, "height": height, "alt": alt}

@@ -18,12 +18,10 @@ API_BASE_URL = env("API_BASE_URL", default="http://localhost:8000")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 FRONTEND_ORIGINS = env.list("FRONTEND_ORIGINS", default=["http://localhost:3000"])
 
+# No Django admin: the back office is the Next.js /admin, backed by /api/admin/ endpoints.
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
-    "django.contrib.sessions",
-    "django.contrib.messages",
     "django.contrib.staticfiles",
     # third party
     "rest_framework",
@@ -39,11 +37,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -58,8 +53,6 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
-                "django.contrib.auth.context_processors.auth",
-                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
@@ -71,7 +64,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
-SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"  # Django admin only; the API uses JWT cookies
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
@@ -124,6 +116,7 @@ REST_FRAMEWORK = {
         "login_identifier": env("THROTTLE_LOGIN", default="5/min"),
         "register": env("THROTTLE_REGISTER", default="10/hour"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/hour"),
+        "admin_signup": env("THROTTLE_ADMIN_SIGNUP", default="5/hour"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "NUM_PROXIES": env.int("NUM_PROXIES", default=0),  # 1 behind a load balancer, so throttles see the real IP
@@ -158,9 +151,18 @@ SIMPLE_JWT = {
 
 COOKIE_DOMAIN = env("COOKIE_DOMAIN", default="") or None
 AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=True)
-AUTH_COOKIE_ACCESS = "access"
-AUTH_COOKIE_REFRESH = "refresh"
-AUTH_COOKIE_REFRESH_PATH = "/api/auth/"  # the refresh token is only sent to the auth endpoints
+# Buyers and admins are separate accounts with separate sessions (cookie names and paths), so one
+# browser can be signed in to the store and to /admin at once, and neither session works for the other.
+AUTH_COOKIES = {
+    "buyer": {"access": "access", "refresh": "refresh", "access_path": "/", "refresh_path": "/api/auth/"},
+    "admin": {
+        "access": "admin_access",
+        "refresh": "admin_refresh",
+        "access_path": "/api/admin/",
+        "refresh_path": "/api/admin/auth/",
+    },
+}
+ADMIN_SIGNUP_CODE = env("ADMIN_SIGNUP_CODE", default="")  # empty: admin sign-up is turned off
 AUTH_REMEMBER_DAYS = 30
 
 CSRF_COOKIE_NAME = "csrftoken"

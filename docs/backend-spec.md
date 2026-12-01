@@ -34,6 +34,15 @@ Business rules live in each app's `services.py` (not in views or serializers) so
 External providers live behind small client classes in `apps/<app>/providers/`, each with a fake used in
 tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon during tests.
 
+### Decisions made during the build
+- **No Django admin.** The only back office is the Next.js `/admin`, backed by `/api/admin/` endpoints.
+- **Admin accounts are separate from buyer accounts.** Admins sign up at `/admin/signup` with a shared code
+  (`ADMIN_SIGNUP_CODE`; empty turns admin sign-up off) and sign in at `/admin/login`. An admin account can't
+  sign in to the store and a buyer account can't open `/admin`. Each kind has its own cookies
+  (`access`/`refresh` for the store, `admin_access`/`admin_refresh` for `/admin`) and every token carries a
+  `kind` claim, so one session never works for the other.
+- **Merchants are managed from `/admin`** through `/api/admin/merchants/` (list, add, edit, logo, pause/approve).
+
 ---
 
 ## 1. Stack
@@ -162,7 +171,10 @@ another buyer's addresses (404); default-address rules.
 ### 4.2 `merchants`
 - **Merchant**: `name` (unique, "Samsung Official Store"), `brand`, `logo`, `status` (`approved` | `paused`),
   `contact_email`, `contact_phone`, `payout_reference` (blank; SasaPay/bank details come later), `staff` (M2M → User).
-- Django admin only for now (no public endpoints). A paused merchant's products drop out of listings and can't be ordered.
+- No public endpoints. Staff manage stores in `/admin`: `GET/POST /api/admin/merchants/`,
+  `GET/PATCH /api/admin/merchants/{slug}/` (JSON, or multipart with a `logo` file; `removeLogo` to clear it).
+  A store's `id` is its slug and stays the same when it is renamed.
+  A paused merchant's products drop out of listings and can't be ordered.
 - **Tests:** paused merchant hides products (once catalog exists, add the test there).
 
 ### 4.3 `catalog`
@@ -403,9 +415,8 @@ called once per idempotency key; merchant emails contain only their items.
   spec, price, compareAtPrice, stock, status, image}`; `PATCH /api/admin/products/{slug}/` `{name, spec, price,
   compareAtPrice, stock, status}` with the frontend form's rules.
 - `GET /api/admin/customers/?q=&page=` → `{name, email, phone, registered, orders, spend, lastOrder}` (guests grouped by email).
-- `GET /api/admin/merchants/` → `{name, brand, logo, status, products, live, orders, units, revenue}`.
+- `GET /api/admin/merchants/` (built with the merchants app) gains `{products, live, orders, units, revenue}`.
 - `GET/PUT /api/admin/settings/delivery/` (the delivery rates; fees ≥ 0, eta texts required; clears the public cache).
-- Register every model in **Django admin** (`/django-admin/`) with filters and search, as the fallback back office.
 - **Tests:** buyer and anonymous get 403/401 on every endpoint; dashboard numbers from a known fixture.
 
 ### 4.10 `content` (home page)

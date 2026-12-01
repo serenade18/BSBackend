@@ -1,4 +1,10 @@
-"""Issue JWTs and put them in httpOnly cookies."""
+"""Issue JWTs and put them in httpOnly cookies.
+
+Every token carries a "kind" claim: "buyer" (the store) or "admin" (the /admin back office).
+Each kind has its own cookies, and a token of one kind is never accepted where the other is expected.
+"""
+
+from typing import Literal
 
 from django.conf import settings
 from django.middleware.csrf import rotate_token
@@ -6,11 +12,24 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+Kind = Literal["buyer", "admin"]
+BUYER: Kind = "buyer"
+ADMIN: Kind = "admin"
+
+
+def kind_of(user) -> Kind:
+    return ADMIN if user.is_staff else BUYER
+
 
 def issue_tokens(user, remember: bool) -> RefreshToken:
     refresh = RefreshToken.for_user(user)
-    refresh["remember"] = bool(remember)  # kept through rotation, so refreshed cookies last as long
+    refresh["kind"] = kind_of(user)
+    refresh["remember"] = bool(remember)  # both claims survive rotation, so refreshed cookies match
     return refresh
+
+
+def cookie_names(kind: Kind) -> dict:
+    return settings.AUTH_COOKIES[kind]
 
 
 def _cookie_options(path: str) -> dict:
@@ -25,27 +44,26 @@ def _cookie_options(path: str) -> dict:
 
 def set_auth_cookies(response, refresh: RefreshToken, request=None) -> None:
     """access: 15 min. refresh: 30 days with "remember", else until the browser closes."""
+    names = cookie_names(refresh["kind"])
     response.set_cookie(
-        settings.AUTH_COOKIE_ACCESS,
-        str(refresh.access_token),
+        names["access"],
+        str(refresh.access_token),  # the access token copies the "kind" claim
         max_age=int(jwt_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
-        **_cookie_options("/"),
+        **_cookie_options(names["access_path"]),
     )
     response.set_cookie(
-        settings.AUTH_COOKIE_REFRESH,
+        names["refresh"],
         str(refresh),
         max_age=settings.AUTH_REMEMBER_DAYS * 24 * 60 * 60 if refresh.get("remember") else None,
-        **_cookie_options(settings.AUTH_COOKIE_REFRESH_PATH),
+        **_cookie_options(names["refresh_path"]),
     )
     if request is not None:
         rotate_token(request)  # fresh csrftoken cookie for the new session
 
 
-def clear_auth_cookies(response) -> None:
-    for name, path in (
-        (settings.AUTH_COOKIE_ACCESS, "/"),
-        (settings.AUTH_COOKIE_REFRESH, settings.AUTH_COOKIE_REFRESH_PATH),
-    ):
+def clear_auth_cookies(response, kind: Kind) -> None:
+    names = cookie_names(kind)
+    for name, path in ((names["access"], names["access_path"]), (names["refresh"], names["refresh_path"])):
         response.delete_cookie(name, path=path, domain=settings.COOKIE_DOMAIN, samesite="Lax")
 
 

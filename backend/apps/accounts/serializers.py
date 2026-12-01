@@ -112,6 +112,17 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
 
+class AdminSignupSerializer(serializers.Serializer):
+    first_name = NameField(ENTER_FIRST_NAME)
+    last_name = NameField(ENTER_LAST_NAME)
+    email = EmailField()
+    phone = PhoneField()
+    password = PasswordField()
+    signup_code = serializers.CharField(
+        max_length=200, trim_whitespace=True, error_messages=_messages("Enter the admin code.")
+    )
+
+
 class LoginSerializer(serializers.Serializer):
     """Never answers 400: any problem is the same 401 (see LoginView)."""
 
