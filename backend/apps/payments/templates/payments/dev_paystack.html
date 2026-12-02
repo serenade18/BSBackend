@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test card payment</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f6fa; font-family: system-ui, sans-serif; color: #101c35; }
+    main { background: #fff; border-radius: 20px; padding: 32px; width: min(420px, calc(100% - 32px)); box-shadow: 0 10px 30px rgb(16 28 53 / .1); }
+    p { color: #475467; }
+    .amount { font-size: 32px; font-weight: 800; margin: 8px 0 24px; }
+    form { display: flex; gap: 12px; }
+    button { flex: 1; height: 48px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .pay { background: #ff941f; color: #101c35; }
+    .fail { background: #eaf0f6; color: #101c35; }
+    small { display: block; margin-top: 20px; color: #98a2b3; }
+  </style>
+</head>
+<body>
+  <main>
+    <strong>Test card payment</strong>
+    <p>Order {{ payment.order.number }}</p>
+    <div class="amount">Ksh {{ payment.amount }}</div>
+    <form method="post">
+      <button class="pay" name="outcome" value="pay">Pay</button>
+      <button class="fail" name="outcome" value="fail">Fail</button>
+    </form>
+    <small>Development only (PAYMENTS_BACKEND=fake). Nothing is charged.</small>
+  </main>
+</body>
+</html>

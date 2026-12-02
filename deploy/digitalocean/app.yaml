@@ -118,6 +118,11 @@ services:
       - key: AWS_SECRET_ACCESS_KEY
         value: CHANGE_ME
         type: SECRET
+      # Payments: "fake" until SasaPay and Paystack are set up (orders can then be paid on the test pages
+      # under /api/dev/…). For live: PAYMENTS_BACKEND=live plus the SasaPay and Paystack keys (see .env.example),
+      # and a worker + beat (Redis) so payments with no callback are checked.
+      - key: PAYMENTS_BACKEND
+        value: fake
       # Optional: a managed Redis/Valkey cluster. Without it the API uses an in-memory cache.
       # - key: REDIS_URL
       #   value: ${redis.DATABASE_URL}

@@ -42,6 +42,9 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   (`access`/`refresh` for the store, `admin_access`/`admin_refresh` for `/admin`) and every token carries a
   `kind` claim, so one session never works for the other.
 - **Merchants are managed from `/admin`** through `/api/admin/merchants/` (list, add, edit, logo, pause/approve).
+- **SasaPay details are unverified.** Their developer docs couldn't be read (HTTP 403) when the payments app was
+  built; endpoints, field names and result codes in `apps/payments/providers/sasapay.py` come from their public
+  pages as indexed by search and a third-party SDK, and must be checked with SasaPay before `PAYMENTS_BACKEND=live`.
 - **Delivery rates are managed from `/admin`** through `GET/PUT /api/admin/settings/delivery/`, built with the
   delivery app (not adminapi), since there is no Django admin to fall back on.
 

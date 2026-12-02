@@ -148,13 +148,25 @@ class OrderSerializer(serializers.ModelSerializer):
                 "notes": obj.notes, "eta": obj.delivery_eta}  # fmt: skip
 
     def get_payment(self, obj) -> dict:
+        """The latest payment attempt (the payments app), or what the order says before there is one."""
+        attempt = obj.payments.order_by("-id").first() if hasattr(obj, "payments") else None
+        if attempt is None:
+            return {
+                "method": obj.payment_method,
+                "provider": PROVIDERS[obj.payment_method],
+                "status": payment_status(obj),
+                "phone": obj.payment_phone or None,
+                "receipt": None,
+                "redirect_url": None,
+            }
         return {
-            "method": obj.payment_method,
-            "provider": PROVIDERS[obj.payment_method],
-            "status": payment_status(obj),
-            "phone": obj.payment_phone or None,
-            "receipt": None,
-            "redirect_url": None,
+            "method": attempt.method,
+            "provider": attempt.provider,
+            "status": attempt.status,
+            "phone": attempt.phone or None,
+            "receipt": attempt.receipt or None,
+            "redirect_url": attempt.redirect_url or None if attempt.status == "pending" else None,
+            "failure_reason": attempt.failure_reason or None,
         }
 
     def get_timeline(self, obj) -> list[dict]:

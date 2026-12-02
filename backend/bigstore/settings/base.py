@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.delivery",
     "apps.cart",
     "apps.orders",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -205,7 +206,21 @@ CELERY_BROKER_URL = REDIS_URL or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ACKS_LATE = True
-CELERY_BEAT_SCHEDULE = {}
+CELERY_BEAT_SCHEDULE = {
+    "payments-sasapay-sweep": {"task": "apps.payments.tasks.sweep_sasapay_task", "schedule": 60.0},
+    "payments-paystack-sweep": {"task": "apps.payments.tasks.sweep_paystack_task", "schedule": 300.0},
+}
+
+# ---- Payments --------------------------------------------------------------------------------
+
+PAYMENTS_BACKEND = env("PAYMENTS_BACKEND", default="fake")  # fake | live
+SASAPAY_BASE_URL = env("SASAPAY_BASE_URL", default="https://sandbox.sasapay.app/api")
+SASAPAY_CLIENT_ID = env("SASAPAY_CLIENT_ID", default="")
+SASAPAY_CLIENT_SECRET = env("SASAPAY_CLIENT_SECRET", default="")
+SASAPAY_MERCHANT_CODE = env("SASAPAY_MERCHANT_CODE", default="")
+SASAPAY_MPESA_NETWORK_CODE = env("SASAPAY_MPESA_NETWORK_CODE", default="63902")
+SASAPAY_CALLBACK_TOKEN = env("SASAPAY_CALLBACK_TOKEN", default="")
+PAYSTACK_SECRET_KEY = env("PAYSTACK_SECRET_KEY", default="")
 
 # ---- Logging -------------------------------------------------------------------------
 

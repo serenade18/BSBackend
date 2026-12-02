@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/", include("apps.catalog.urls")),
     path("api/", include("apps.delivery.urls")),
     path("api/", include("apps.cart.urls")),
+    path("api/", include("apps.payments.urls")),  # before orders: orders/<number>/pay/
     path("api/", include("apps.orders.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

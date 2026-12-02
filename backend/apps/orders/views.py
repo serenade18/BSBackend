@@ -78,6 +78,12 @@ class OrderDetailView(APIView):
         order = services.find_for_viewer(number, request.user, request.query_params.get("email"))
         if order is None:
             raise Http404
+        if order.status == "awaiting_payment" and order.payment_method == "card":
+            # The buyer has probably just come back from Paystack's page: verify now
+            from apps.payments.services import refresh_card_payment
+
+            refresh_card_payment(order)
+            order = services.find_for_viewer(number, request.user, request.query_params.get("email"))
         return _out(request, order)
 
 
