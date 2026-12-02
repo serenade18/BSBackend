@@ -24,6 +24,11 @@ cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH
 ../.venv/bin/python manage.py runserver
 ```
 
+## Storefront build
+
+`frontend/dist/` can hold the Next.js storefront built as a standalone Node server that serves its own static
+files: `npm run build:backend` in `bigstore-ecommerce`, then `frontend/run.sh`. See [frontend/README.md](frontend/README.md).
+
 ## Deploy
 
 Staging on DigitalOcean App Platform: [docs/deploy-digitalocean.md](docs/deploy-digitalocean.md).

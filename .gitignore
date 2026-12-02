@@ -12,3 +12,6 @@ backend/staticfiles/
 backend/celerybeat-schedule*
 # Redis snapshot when redis-server runs from the repo
 dump.rdb
+
+# Storefront build (made by bigstore-ecommerce: npm run build:backend)
+frontend/dist/
