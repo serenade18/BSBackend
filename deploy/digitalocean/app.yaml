@@ -1,0 +1,154 @@
+# DigitalOcean App Platform spec for Bigstore staging: https://staging.bigstore.co.ke
+#
+# One app, one domain. The store (Next.js) and the API (Django) share the address:
+#   https://staging.bigstore.co.ke/api/...  -> api   (Django, keeps the /api prefix)
+#   https://staging.bigstore.co.ke/...      -> web   (Next.js)
+# Same origin means the sign-in cookies just work (no CORS or cookie-domain setup).
+#
+# Create:  doctl apps create --spec deploy/digitalocean/app.yaml
+# Update:  doctl apps update <app-id> --spec deploy/digitalocean/app.yaml
+# (or paste it into the dashboard: App → Settings → App Spec). Fill in every value marked
+# CHANGE_ME in the dashboard as an encrypted secret; never commit real secrets here.
+# Step by step: docs/deploy-digitalocean.md
+
+name: bigstore-staging
+region: fra
+
+domains:
+  - domain: staging.bigstore.co.ke
+    type: PRIMARY
+
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /api
+      component:
+        name: api
+        preserve_path_prefix: true # Django's URLs start with /api/
+    - match:
+        path:
+          prefix: /
+      component:
+        name: web
+
+services:
+  # ---- The store: Next.js (needs a server: ISR, sign-in and admin pages render on request) ----
+  - name: web
+    github:
+      repo: serenade18/bigstore-ecommerce
+      branch: main
+      deploy_on_push: true
+    environment_slug: node-js
+    build_command: npm run build
+    run_command: npm start
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    envs:
+      - key: PORT
+        value: "8080"
+        scope: RUN_TIME
+      - key: NEXT_PUBLIC_API_URL # baked in at build time: changing it needs a rebuild
+        value: https://staging.bigstore.co.ke
+        scope: RUN_AND_BUILD_TIME
+      - key: NEXT_PUBLIC_IMAGE_CDN_URL # where product images are served from (the Space or its CDN)
+        value: https://bigstore-media.fra1.digitaloceanspaces.com
+        scope: RUN_AND_BUILD_TIME
+
+  # ---- The API: Django + DRF, built from backend/Dockerfile ----
+  - name: api
+    github:
+      repo: serenade18/BSBackend
+      branch: main
+      deploy_on_push: true
+    source_dir: backend
+    dockerfile_path: backend/Dockerfile
+    run_command: gunicorn bigstore.wsgi:application --bind 0.0.0.0:8080 --workers 2 --timeout 60 --access-logfile -
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    health_check:
+      port: 8080 # TCP check; GET /api/health/ is for you and monitoring
+      initial_delay_seconds: 10
+    envs:
+      - key: REQUIREMENTS # Docker build arg: production dependencies only
+        value: requirements.txt
+        scope: BUILD_TIME
+      - key: DJANGO_SETTINGS_MODULE
+        value: bigstore.settings.prod
+      - key: DJANGO_SECRET_KEY
+        value: CHANGE_ME
+        type: SECRET
+      - key: DJANGO_ALLOWED_HOSTS
+        value: staging.bigstore.co.ke,${APP_DOMAIN}
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+      - key: API_BASE_URL
+        value: https://staging.bigstore.co.ke
+      - key: FRONTEND_URL
+        value: https://staging.bigstore.co.ke
+      - key: FRONTEND_ORIGINS
+        value: https://staging.bigstore.co.ke
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: SECURE_SSL_REDIRECT # App Platform redirects HTTP to HTTPS at its edge
+        value: "false"
+      - key: NUM_PROXIES # behind App Platform's load balancer: throttles use the real client IP
+        value: "1"
+      - key: ADMIN_SIGNUP_CODE # staff enter this at /admin/signup; empty turns admin sign-up off
+        value: CHANGE_ME
+        type: SECRET
+      # Uploads (product images, logos) go to a DigitalOcean Space: App Platform's disk is wiped on deploy
+      - key: AWS_STORAGE_BUCKET_NAME
+        value: bigstore-media
+      - key: AWS_S3_ENDPOINT_URL
+        value: https://fra1.digitaloceanspaces.com
+      - key: AWS_S3_REGION_NAME
+        value: fra1
+      - key: AWS_DEFAULT_ACL
+        value: public-read
+      - key: AWS_LOCATION
+        value: staging
+      - key: AWS_S3_ADDRESSING_STYLE # image URLs: https://bigstore-media.fra1.digitaloceanspaces.com/staging/…
+        value: virtual
+      - key: AWS_ACCESS_KEY_ID
+        value: CHANGE_ME
+        type: SECRET
+      - key: AWS_SECRET_ACCESS_KEY
+        value: CHANGE_ME
+        type: SECRET
+      # Optional: a managed Redis/Valkey cluster. Without it the API uses an in-memory cache.
+      # - key: REDIS_URL
+      #   value: ${redis.DATABASE_URL}
+
+jobs:
+  # Runs before every deploy of the API: database migrations
+  - name: migrate
+    kind: PRE_DEPLOY
+    github:
+      repo: serenade18/BSBackend
+      branch: main
+    source_dir: backend
+    dockerfile_path: backend/Dockerfile
+    run_command: python manage.py migrate --noinput
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs: # migrations only need the database and the settings
+      - key: REQUIREMENTS
+        value: requirements.txt
+        scope: BUILD_TIME
+      - key: DJANGO_SETTINGS_MODULE
+        value: bigstore.settings.prod
+      - key: DJANGO_SECRET_KEY # same value as the api's
+        value: CHANGE_ME
+        type: SECRET
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+
+databases:
+  # A development database (PostgreSQL 16) for staging. For production use a managed cluster
+  # (production: true, cluster_name: …).
+  - name: db
+    engine: PG
+    version: "16"
+    production: false

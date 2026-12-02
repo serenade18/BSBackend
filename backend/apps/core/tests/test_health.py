@@ -3,6 +3,19 @@ from unittest import mock
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _redis_configured(settings):
+    settings.REDIS_URL = "redis://redis.test:6379/0"
+
+
+@pytest.mark.django_db
+def test_health_without_redis_configured(api, settings):
+    settings.REDIS_URL = ""
+    res = api.get("/api/health/")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok", "db": True, "redis": None}
+
+
 @pytest.mark.django_db
 def test_health_reports_db_and_redis(api):
     with mock.patch("apps.core.views.redis.Redis.from_url") as from_url:

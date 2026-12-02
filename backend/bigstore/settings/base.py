@@ -66,8 +66,14 @@ DATABASES = {"default": env.db("DATABASE_URL", default="postgres://bigstore:bigs
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
+# Redis for the cache (catalogue responses, throttles) and later the Celery queue. Optional for small
+# deployments (e.g. staging on App Platform): without it each process keeps its own in-memory cache.
+REDIS_URL = env("REDIS_URL", default="")
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
+    if REDIS_URL
+    else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+}
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
@@ -91,7 +97,10 @@ AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="") or None
 AWS_S3_CUSTOM_DOMAIN = (
     env("CDN_BASE_URL", default="").removeprefix("https://").removeprefix("http://").rstrip("/") or None
 )
-AWS_DEFAULT_ACL = None
+AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="") or None  # e.g. fra1 for DigitalOcean Spaces
+AWS_DEFAULT_ACL = env("AWS_DEFAULT_ACL", default="") or None  # "public-read" on Spaces (files are private by default)
+AWS_LOCATION = env("AWS_LOCATION", default="")  # folder in the bucket, e.g. "staging", to share one bucket
+AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="") or None  # "virtual": bucket.region.digitaloceanspaces.com
 AWS_QUERYSTRING_AUTH = False  # public product images; nothing private is uploaded
 AWS_S3_FILE_OVERWRITE = False
 STORAGES = {
@@ -191,7 +200,7 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 2  # 2 hours
 
 # ---- Celery --------------------------------------------------------------------------
 
-CELERY_BROKER_URL = REDIS_URL
+CELERY_BROKER_URL = REDIS_URL or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ACKS_LATE = True

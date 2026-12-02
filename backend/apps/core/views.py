@@ -21,7 +21,10 @@ def _db_ok() -> bool:
         return False
 
 
-def _redis_ok() -> bool:
+def _redis_ok() -> bool | None:
+    """None when no Redis is configured (in-memory cache)."""
+    if not settings.REDIS_URL:
+        return None
     try:
         return bool(redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2).ping())
     except Exception:
@@ -36,12 +39,16 @@ class HealthView(APIView):
     @extend_schema(
         responses=inline_serializer(
             "Health",
-            {"status": serializers.CharField(), "db": serializers.BooleanField(), "redis": serializers.BooleanField()},
+            {
+                "status": serializers.CharField(),
+                "db": serializers.BooleanField(),
+                "redis": serializers.BooleanField(allow_null=True, help_text="null: no Redis configured"),
+            },
         )
     )
     def get(self, request):
         db, cache = _db_ok(), _redis_ok()
-        healthy = db and cache
+        healthy = db and cache is not False  # no Redis configured is fine
         return Response(
             {"status": "ok" if healthy else "error", "db": db, "redis": cache}, status=200 if healthy else 503
         )
