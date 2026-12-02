@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.notifications",
     "apps.adminapi",
+    "apps.content",
 ]
 
 MIDDLEWARE = [
@@ -164,6 +165,8 @@ SPECTACULAR_SETTINGS = {
         "DeliveryMethodEnum": ["delivery", "pickup"],
         "PaymentMethodEnum": ["mpesa", "card"],
         "OrderStatusEnum": "apps.orders.models.OrderStatus",
+        "PromoVariantEnum": "apps.content.models.PromoBanner.Variant",
+        "TileVariantEnum": "apps.content.models.CategoryTile.Variant",
     },
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.contrib.djangorestframework_camel_case.camelize_serializer_fields",

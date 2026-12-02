@@ -77,6 +77,22 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   built in Python (fine at today's size; move it to SQL when it grows).
 - **Delivery rates are managed from `/admin`** through `GET/PUT /api/admin/settings/delivery/`, built with the
   delivery app (not adminapi), since there is no Django admin to fall back on.
+- **content (home page):**
+  - `categoryTiles` needed somewhere to live, so the app adds **CategoryTile** (one per category: `tagline`, `watermark`,
+    `variant`, `size`, `sort_order`) and **CategoryTileImage** (cut-out + `layout`). The tile's `slug` and `name` come
+    from its category.
+  - `newsPosts[].date` is an ISO date (`"2026-11-24"`), per the conventions; the frontend formats it. The home page gets
+    the three newest posts. Hero slides have `active`; promo banners, tiles and brands are ordered by `sort_order`.
+  - `/api/home/` shares the catalogue's cache version, so a product save also refreshes `bestSellers` on the home page.
+  - Perks ("Fast Delivery", …) stay in the frontend: they aren't in the spec's response.
+  - **Staff edit hero slides and promo banners from `/admin`** (added after the spec): `GET/POST /api/admin/hero-slides/`,
+    `PATCH/DELETE /api/admin/hero-slides/{id}/`, `PUT /api/admin/hero-slides/order/ {ids}`, and the same under
+    `/api/admin/promo-banners/`. Create and edit take JSON or multipart (images: `image`; `banner` + `product`);
+    promo big words are `bigText1`/`bigText2` in, `bigText` out. Links must be `/…`, `https://…` or `#`. New items go
+    last; a reorder must list every id once. Replaced or deleted images are removed from storage after commit.
+    Category tiles, brands and news posts are still loaded only by `seed_content`.
+  - Category pages pick their closing banner by its big words (FOLD WEEK, BIG SCREEN, BIG SAVE) in the frontend, so
+    renaming one of those banners takes it off its category pages.
 
 ---
 

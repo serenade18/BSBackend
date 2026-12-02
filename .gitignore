@@ -7,3 +7,8 @@ __pycache__/
 backend/media/
 backend/staticfiles/
 .DS_Store
+
+# Celery beat's local schedule (celery -B)
+backend/celerybeat-schedule*
+# Redis snapshot when redis-server runs from the repo
+dump.rdb

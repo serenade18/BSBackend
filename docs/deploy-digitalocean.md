@@ -57,7 +57,8 @@ App Platform issues the HTTPS certificate once the record resolves.
 2. Check **https://staging.bigstore.co.ke/api/health/** → `{"status": "ok", "db": true, "redis": null}`
    (`redis: null` means no Redis is configured; the API uses an in-memory cache).
 3. Load the catalogue once: app → **Console** → `api` → run
-   `python manage.py seed_catalog`. It uploads the product images to the Space; safe to run again.
+   `python manage.py seed_catalog`, then `python manage.py seed_content` (the home page). They upload the
+   images to the Space; safe to run again.
 4. Open **https://staging.bigstore.co.ke/admin/signup** and create the first admin account with the
    `ADMIN_SIGNUP_CODE`.
 5. Open the store and check a product page shows its image.

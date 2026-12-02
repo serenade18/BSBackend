@@ -20,6 +20,7 @@ cd backend
 cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH_COOKIE_SECURE=false
 ../.venv/bin/python manage.py migrate
 ../.venv/bin/python manage.py seed_catalog   # stores, categories and the 44 products with images
+../.venv/bin/python manage.py seed_content   # home page: hero slides, tiles, promos, brands, news
 ../.venv/bin/python manage.py runserver
 ```
 
@@ -47,3 +48,5 @@ cd backend
 - `orders`: checkout (`POST /api/orders/`), order history, guest look-up by email, buyer cancel; one status machine
 - `cart`: signed-in buyers' carts (`/api/cart/`, `/api/cart/merge/` after sign-in)
 - `catalog`: categories and products (`/api/categories/`, `/api/products/`), cached 5 minutes; `seed_catalog` loads them
+- `content`: home page content in one call (`GET /api/home/`), cached 5 minutes; `seed_content` loads it;
+  hero slides and promo banners edited in `/admin` (`/api/admin/hero-slides/`, `/api/admin/promo-banners/`)
