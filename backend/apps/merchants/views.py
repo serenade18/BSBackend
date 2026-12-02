@@ -20,8 +20,14 @@ def _out(request, merchant):
 class AdminMerchantListView(AdminAPIView):
     @extend_schema(responses={200: MerchantSerializer(many=True)})
     def get(self, request):
+        """Each store with its numbers: {products, live, orders, units, revenue} (paid, non-cancelled orders)."""
+        from apps.adminapi.services import merchant_stats
+
         merchants = Merchant.objects.order_by("name")
-        return Response(MerchantSerializer(merchants, many=True, context={"request": request}).data)
+        stats = merchant_stats()
+        empty = {"products": 0, "live": 0, "orders": 0, "units": 0, "revenue": 0}
+        rows = MerchantSerializer(merchants, many=True, context={"request": request}).data
+        return Response([{**row, **stats.get(m.pk, empty)} for row, m in zip(rows, merchants, strict=True)])
 
     @extend_schema(request=MerchantInputSerializer, responses={201: MerchantSerializer, 400: FIELD_ERRORS})
     def post(self, request):

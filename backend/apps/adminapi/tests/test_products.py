@@ -1,0 +1,90 @@
+import pytest
+
+from apps.catalog.models import Product, ProductVariant
+
+pytestmark = pytest.mark.django_db
+LIST = "/api/admin/products/"
+
+
+def test_list_shape_and_filters(admin_api, shop):
+    shop["tv"].stock = 3
+    shop["tv"].save()
+    shop["tab"].stock = 0
+    shop["tab"].save()
+    res = admin_api.get(LIST).json()
+    assert res["count"] == 4
+    row = next(r for r in res["results"] if r["slug"] == "galaxy-s25-ultra-256")
+    assert set(row) == {"id", "slug", "name", "brand", "category", "categoryName", "merchant", "spec", "price",
+                        "compareAtPrice", "stock", "status", "image"}  # fmt: skip
+    assert (row["price"], row["compareAtPrice"], row["stock"], row["status"], row["merchant"]) == (
+        120000, 130000, 10, "active", "Samsung Official Store"
+    )  # fmt: skip
+
+    slugs = lambda **params: {r["slug"] for r in admin_api.get(LIST, params).json()["results"]}  # noqa: E731
+    assert slugs(stock="low") == {"tcl-75c645"}
+    assert slugs(stock="out") == {"galaxy-tab-s10-ultra"}  # coming-soon Fold8 (stock 0) isn't "out of stock"
+    assert slugs(status="coming_soon") == {"galaxy-z-fold8"}
+    assert slugs(q="tcl") == {"tcl-75c645"}
+    assert slugs(q="samsung official") == {"galaxy-s25-ultra-256", "galaxy-tab-s10-ultra", "galaxy-z-fold8"}
+    category = shop["tv"].product.category.slug
+    assert "tcl-75c645" in slugs(category=category)
+
+
+def test_detail_and_404(admin_api, shop):
+    assert admin_api.get(f"{LIST}tcl-75c645/").json()["name"] == 'TCL 75C645 75" 4K QLED'
+    assert admin_api.get(f"{LIST}nope/").status_code == 404
+
+
+def test_edit_saves_and_the_store_sees_it(admin_api, shop, api):
+    before = api.get("/api/products/tcl-75c645/").json()  # cached by the catalogue
+    res = admin_api.patch(f"{LIST}tcl-75c645/", {"name": "TCL 75C645 QLED", "price": 189000, "compareAtPrice": 196800,
+                                                 "stock": 12, "spec": "75\" · 4K QLED"}, format="json")  # fmt: skip
+    assert res.status_code == 200, res.json()
+    assert (res.json()["price"], res.json()["compareAtPrice"], res.json()["stock"]) == (189000, 196800, 12)
+    after = api.get("/api/products/tcl-75c645/").json()
+    assert before["price"] == 196800 and after["price"] == 189000 and after["compareAtPrice"] == 196800
+
+    cleared = admin_api.patch(f"{LIST}tcl-75c645/", {"compareAtPrice": None}, format="json").json()
+    assert cleared["compareAtPrice"] is None and cleared["price"] == 189000
+
+
+@pytest.mark.parametrize(
+    ("body", "errors"),
+    [
+        ({"name": "TV"}, {"name": ["Enter the product name."]}),
+        ({"name": ""}, {"name": ["Enter the product name."]}),
+        ({"spec": "  "}, {"spec": ["Enter a short spec line, like 256GB · 12GB RAM."]}),
+        ({"price": 0}, {"price": ["Enter a price in Ksh."]}),
+        ({"price": "abc"}, {"price": ["Enter a price in Ksh."]}),
+        ({"compareAtPrice": 100}, {"compareAtPrice": ["The original price must be higher than the price, or leave it empty."]}),
+        ({"price": 200000, "compareAtPrice": 200000},
+         {"compareAtPrice": ["The original price must be higher than the price, or leave it empty."]}),
+        ({"stock": -1}, {"stock": ["Enter a whole number, 0 or more."]}),
+        ({"stock": 2.5}, {"stock": ["Enter a whole number, 0 or more."]}),
+        ({"status": "deleted"}, {"status": ["Choose active, hidden or coming soon."]}),
+    ],
+)  # fmt: skip
+def test_edit_rules(admin_api, shop, body, errors):
+    res = admin_api.patch(f"{LIST}tcl-75c645/", body, format="json")
+    assert res.status_code == 400
+    assert res.json() == errors
+    assert ProductVariant.objects.get(slug="tcl-75c645").price == 196800
+
+
+def test_status_applies_to_the_whole_product(admin_api, shop, api):
+    sibling = ProductVariant.objects.create(
+        product=shop["s25"].product, slug="galaxy-s25-ultra-512", sku="S25U-512", name="Samsung Galaxy S25 Ultra 512GB",
+        storage="512GB", spec="512GB", price=140000, stock=3, image=shop["s25"].image, image_alt="S25",
+    )  # fmt: skip
+    res = admin_api.patch(f"{LIST}galaxy-s25-ultra-256/", {"status": "hidden"}, format="json")
+    assert res.json()["status"] == "hidden"
+    assert admin_api.get(f"{LIST}{sibling.slug}/").json()["status"] == "hidden"
+    assert api.get("/api/products/galaxy-s25-ultra-256/").status_code == 404
+
+
+def test_coming_soon_may_have_no_price_but_going_live_needs_one(admin_api, shop):
+    assert admin_api.patch(f"{LIST}galaxy-z-fold8/", {"stock": 4}, format="json").status_code == 200
+    res = admin_api.patch(f"{LIST}galaxy-z-fold8/", {"status": "active"}, format="json")
+    assert res.json() == {"price": ["Enter a price in Ksh."]}
+    res = admin_api.patch(f"{LIST}galaxy-z-fold8/", {"status": "active", "price": 250000}, format="json")
+    assert res.status_code == 200 and Product.objects.get(pk=shop["fold8"].product_id).status == "active"

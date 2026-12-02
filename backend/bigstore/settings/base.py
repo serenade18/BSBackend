@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.payments",
     "apps.notifications",
+    "apps.adminapi",
 ]
 
 MIDDLEWARE = [
@@ -140,6 +141,16 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "NUM_PROXIES": env.int("NUM_PROXIES", default=0),  # 1 behind a load balancer, so throttles see the real IP
     "JSON_UNDERSCOREIZE": {"no_underscore_before_number": True},
+}
+
+# camelCase keys in and out. Objects keyed by order status ({"awaiting_payment": 3, …}) keep their keys,
+# since the keys are enum values.
+JSON_CAMEL_CASE = {
+    "JSON_UNDERSCOREIZE": {
+        "no_underscore_before_number": False,
+        "ignore_fields": ("status_counts", "statusCounts", "counts"),
+        "ignore_keys": None,
+    }
 }
 
 SPECTACULAR_SETTINGS = {

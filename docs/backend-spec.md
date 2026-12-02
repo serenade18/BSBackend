@@ -60,6 +60,21 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   `"000"` in their table, so codes are compared as 3-digit strings; `006`, `033` and `034` are retried, any other code
   is treated as a setup problem and not retried. The docs also list a `…/v1/sms/:6005/api/v2/SendBulkSMS` form of the
   URL; `ONFON_BASE_URL` can be changed if Onfon confirms that one.
+- **adminapi additions to the spec's shapes** (nothing removed or renamed):
+  - `GET /api/admin/dashboard/` also returns `periods` (`today`/`week`/`month`/`all`, each with `revenue`, `orders`,
+    `averageOrder`, `mpesaShare`, `topCategories`, `topBrands`, `topProducts`), `customerCounts`, `productCounts` and
+    `catalog` ({categories, brands}), because the existing dashboard has period switches and those side cards.
+  - The admin Order JSON adds `refundDue`, `cancelledReason` and `notifications` (each SMS/email sent about the order,
+    masked) next to `events` and `payments`. `GET /api/admin/products/{slug}/` exists for the edit page, and the products
+    list takes `?status=`. The customers list adds `key` and a `registered` total.
+  - Keys of objects keyed by order status (`statusCounts`, `counts`) stay snake_case (`awaiting_payment`), like the enum.
+- **Staff can only set confirmed, shipped, delivered or cancelled.** Placed and payment failed come only from the payment
+  provider (`{"status": ["Orders become placed or payment failed from the payment provider's answer, not by hand."]}`).
+- **Product status belongs to the product, not the size:** changing it on one variant changes every storage size of
+  that product. Statuses are `active`, `hidden`, `coming_soon` (the frontend used `coming-soon`).
+- **Customers** = buyer accounts plus anyone who has paid for an order, grouped by lowercased email. `orders` counts
+  paid orders, `spend` paid and not cancelled; unpaid or failed checkouts don't make someone a customer. The list is
+  built in Python (fine at today's size; move it to SQL when it grows).
 - **Delivery rates are managed from `/admin`** through `GET/PUT /api/admin/settings/delivery/`, built with the
   delivery app (not adminapi), since there is no Django admin to fall back on.
 

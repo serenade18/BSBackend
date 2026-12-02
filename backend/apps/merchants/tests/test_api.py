@@ -35,6 +35,11 @@ def test_list_shape_sorted_by_name(admin_api):
         "contactEmail": "apple@example.com",
         "contactPhone": "",
         "payoutReference": "",
+        "products": 0,
+        "live": 0,
+        "orders": 0,
+        "units": 0,
+        "revenue": 0,
     }
     assert tcl["id"] == "tcl-official-store"
     assert tcl["contactPhone"] == "254712000111"

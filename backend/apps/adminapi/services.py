@@ -1,0 +1,370 @@
+"""Numbers and lists for the Next.js /admin (staff only). No models of its own: it reads orders, payments,
+the catalogue and accounts, and changes them only through their own services.
+
+Revenue everywhere = totals of paid, non-cancelled orders. Days are Nairobi days.
+"""
+
+from dataclasses import dataclass
+from datetime import timedelta
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, F, Max, Min, Q, QuerySet, Sum
+from django.db.models.functions import Lower, TruncDate
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.catalog.models import Category, Product, ProductVariant
+from apps.core.phone import normalize_phone
+from apps.orders import services as orders
+from apps.orders.models import Order, OrderItem, OrderStatus
+
+S = OrderStatus
+LOW_STOCK = 5
+OPEN = (S.PLACED, S.CONFIRMED)  # "to fulfil"
+STAFF_CAN_SET = (S.CONFIRMED, S.SHIPPED, S.DELIVERED, S.CANCELLED)
+PAYMENT_DRIVEN = "Orders become placed or payment failed from the payment provider's answer, not by hand."
+PERIODS = ("today", "week", "month", "all")
+
+
+def paid_orders() -> QuerySet[Order]:
+    return Order.objects.filter(paid_at__isnull=False).exclude(status=S.CANCELLED)
+
+
+def _since(period: str, now=None):
+    now = timezone.localtime(now or timezone.now())
+    if period == "today":
+        return now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "week":
+        return now - timedelta(days=7)
+    if period == "month":
+        return now - timedelta(days=30)
+    return None
+
+
+def _in_period(qs, period: str, now=None, field="placed_at"):
+    since = _since(period, now)
+    return qs.filter(**{f"{field}__gte": since}) if since else qs
+
+
+# ---- Dashboard ---------------------------------------------------------------------------------
+
+
+def _top(items: QuerySet[OrderItem], key: str, name: str, image: str | None = None, limit: int = 5) -> list[dict]:
+    fields = list(dict.fromkeys([key, name] + ([image] if image else [])))
+    rows = (
+        items.values(*fields)
+        .annotate(units=Sum("qty"), revenue=Sum(F("price") * F("qty")))
+        .order_by("-revenue", "-units", name)[:limit]
+    )
+    return [
+        {"key": str(r[key]), "name": r[name], "image": (r[image] or None) if image else None,
+         "units": r["units"], "revenue": r["revenue"]}
+        for r in rows
+    ]  # fmt: skip
+
+
+def _top_products(items: QuerySet[OrderItem], limit: int = 5) -> list[dict]:
+    """By variant; the name and image are the latest order line's copies."""
+    rows = list(
+        items.values("variant_id")
+        .annotate(units=Sum("qty"), revenue=Sum(F("price") * F("qty")), last=Max("id"))
+        .order_by("-revenue", "-units", "variant_id")[:limit]
+    )
+    copies = {i.id: i for i in OrderItem.objects.filter(id__in=[r["last"] for r in rows])}
+    return [
+        {"product_id": r["variant_id"], "name": copies[r["last"]].name, "image": copies[r["last"]].image_url or None,
+         "units": r["units"], "revenue": r["revenue"]}
+        for r in rows
+    ]  # fmt: skip
+
+
+def period_summary(period: str, now=None) -> dict:
+    qs = _in_period(paid_orders(), period, now)
+    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"), mpesa=Count("id", filter=Q(payment_method="mpesa")))
+    revenue, count = totals["revenue"] or 0, totals["orders"]
+    items = OrderItem.objects.filter(order__in=qs)
+    products = _top_products(items)
+    return {
+        "revenue": revenue,
+        "orders": count,
+        "average_order": round(revenue / count) if count else None,
+        "mpesa_share": round(totals["mpesa"] * 100 / count) if count else None,
+        "top_categories": _top(items, "variant__product__category__slug", "variant__product__category__name"),
+        "top_brands": _top(items, "variant__product__brand", "variant__product__brand"),
+        "top_products": [{**p, "key": str(p["product_id"])} for p in products],
+    }
+
+
+def revenue_by_day(days: int = 14, now=None) -> list[dict]:
+    today = timezone.localdate(now or timezone.now())
+    first = today - timedelta(days=days - 1)
+    rows = (
+        paid_orders()
+        .filter(placed_at__date__gte=first)
+        .annotate(day=TruncDate("placed_at"))
+        .values("day")
+        .annotate(revenue=Sum("total"), orders=Count("id"))
+    )
+    by_day = {r["day"]: r for r in rows}
+    out = []
+    for i in range(days):
+        day = first + timedelta(days=i)
+        row = by_day.get(day, {})
+        out.append({"date": day.isoformat(), "revenue": row.get("revenue") or 0, "orders": row.get("orders") or 0})
+    return out
+
+
+def status_counts(qs: QuerySet[Order] | None = None) -> dict:
+    qs = Order.objects.all() if qs is None else qs
+    counts = dict.fromkeys(S.values, 0)
+    for row in qs.order_by().values("status").annotate(n=Count("id")):
+        counts[row["status"]] = row["n"]
+    return counts
+
+
+def product_counts() -> dict:
+    variants = ProductVariant.objects.all()
+    active = variants.filter(product__status=Product.Status.ACTIVE)
+    return {
+        "total": variants.count(),
+        "live": active.count(),
+        "low_stock": active.filter(stock__gt=0, stock__lte=LOW_STOCK).count(),
+        "out_of_stock": active.filter(stock=0).count(),
+        "coming_soon": variants.filter(product__status=Product.Status.COMING_SOON).count(),
+    }
+
+
+def dashboard(now=None) -> dict:
+    now = now or timezone.now()
+    month = period_summary("month", now)
+    people = customers(now=now)
+    week_ago = now - timedelta(days=7)
+    counts = status_counts()
+    recent = Order.objects.prefetch_related("items__merchant", "events", "payments").order_by("-placed_at", "-id")[:6]
+    return {
+        "tiles": {
+            "revenue30": month["revenue"],
+            "orders30": month["orders"],
+            "average_order": month["average_order"],
+            "customers": len(people),
+        },
+        "revenue_by_day": revenue_by_day(14, now),
+        "status_counts": counts,
+        "to_fulfil": sum(counts[s] for s in OPEN),
+        "recent": list(recent),
+        "top_products": [{k: v for k, v in p.items() if k != "key"} for p in month["top_products"]],
+        # For the dashboard's period switches and side cards
+        "periods": {p: (month if p == "month" else period_summary(p, now)) for p in PERIODS},
+        "customer_counts": {
+            "total": len(people),
+            "registered": sum(1 for c in people if c.registered),
+            "guests": sum(1 for c in people if not c.registered),
+            "first_order_this_week": sum(1 for c in people if c.first_order and c.first_order >= week_ago),
+        },
+        "product_counts": product_counts(),
+        "catalog": {
+            "categories": Category.objects.count(),
+            "brands": sorted(set(Product.objects.values_list("brand", flat=True))),
+        },
+    }
+
+
+# ---- Orders -----------------------------------------------------------------------------------------
+
+ORDER_TABS = ("all", "open", *S.values)
+
+
+def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
+    q = (q or "").strip()
+    if not q:
+        return qs
+    match = Q(number__icontains=q) | Q(name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q)
+    phone = normalize_phone(q)
+    if phone:
+        match |= Q(phone=phone) | Q(payment_phone=phone)
+    return qs.filter(match)
+
+
+def admin_orders(status: str = "all", q: str = "") -> tuple[QuerySet[Order], dict]:
+    """The list for a tab, and the count for every tab (both with the search applied)."""
+    base = search_orders(Order.objects.all(), q)
+    by_status = status_counts(base)
+    counts = {"all": sum(by_status.values()), "open": sum(by_status[s] for s in OPEN), **by_status}
+    qs = base
+    if status == "open":
+        qs = qs.filter(status__in=OPEN)
+    elif status in S.values:
+        qs = qs.filter(status=status)
+    qs = qs.prefetch_related("items__merchant", "events", "payments").order_by("-placed_at", "-id")
+    return qs, counts
+
+
+def get_order(number: str) -> Order | None:
+    return (
+        Order.objects.filter(number=number)
+        .prefetch_related("items__merchant", "events__by", "payments", "notifications")
+        .first()
+    )
+
+
+def set_status(order: Order, to: str, staff, note: str = "") -> Order:
+    """Staff move an order along (confirmed, shipped, delivered) or cancel it. The transition sends the
+    buyer's SMS. Paid and payment-failed only ever come from the payment provider."""
+    if to not in STAFF_CAN_SET:
+        raise ValidationError({"status": [PAYMENT_DRIVEN]})
+    try:
+        return orders.transition(
+            order, to, by=staff, note=note or ("Cancelled by Bigstore" if to == S.CANCELLED else "")
+        )
+    except orders.TransitionError as exc:
+        raise ValidationError({"status": [str(exc)]}) from exc
+
+
+# ---- Products -----------------------------------------------------------------------------------
+
+NAME = "Enter the product name."
+PRICE = "Enter a price in Ksh."
+ORIGINAL_PRICE = "The original price must be higher than the price, or leave it empty."
+STOCK = "Enter a whole number, 0 or more."
+SPEC = "Enter a short spec line, like 256GB · 12GB RAM."
+
+
+def admin_products(q: str = "", category: str = "", stock: str = "", status: str = "") -> QuerySet[ProductVariant]:
+    qs = ProductVariant.objects.select_related("product__category", "product__merchant")
+    q = (q or "").strip()
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(product__brand__icontains=q) | Q(product__merchant__name__icontains=q))
+    if category and category != "all":
+        qs = qs.filter(product__category__slug=category)
+    if stock in ("low", "out"):
+        qs = qs.filter(product__status=Product.Status.ACTIVE)
+        qs = qs.filter(stock=0) if stock == "out" else qs.filter(stock__gt=0, stock__lte=LOW_STOCK)
+    if status in Product.Status.values:
+        qs = qs.filter(product__status=status)
+    return qs.order_by("product__category__sort_order", "sort_order", "id")
+
+
+@dataclass
+class ProductEdit:
+    name: str | None = None
+    spec: str | None = None
+    price: int | None = None
+    compare_at_price: int | None = None
+    compare_at_price_set: bool = False  # null clears it, so "not sent" needs its own flag
+    stock: int | None = None
+    status: str | None = None
+
+
+@transaction.atomic
+def update_product(variant: ProductVariant, edit: ProductEdit) -> ProductVariant:
+    """The /admin product form's rules. `status` belongs to the product, so it applies to all of its
+    sizes (variants). Saving clears the catalogue cache (catalog.signals)."""
+    variant = ProductVariant.objects.select_for_update().select_related("product").get(pk=variant.pk)
+    product = variant.product
+    name = variant.name if edit.name is None else edit.name.strip()
+    spec = variant.spec if edit.spec is None else edit.spec.strip()
+    price = variant.price if edit.price is None else edit.price
+    compare = edit.compare_at_price if edit.compare_at_price_set else variant.compare_at_price
+    status = product.status if edit.status is None else edit.status
+
+    errors = {}
+    if len(name) < 3:
+        errors["name"] = [NAME]
+    if not spec:
+        errors["spec"] = [SPEC]
+    if status != Product.Status.COMING_SOON and not price > 0:
+        errors["price"] = [PRICE]
+    if compare is not None and compare <= price:
+        errors["compare_at_price"] = [ORIGINAL_PRICE]
+    if edit.stock is not None and edit.stock < 0:
+        errors["stock"] = [STOCK]
+    if errors:
+        raise ValidationError(errors)
+
+    variant.name, variant.spec, variant.price, variant.compare_at_price = name, spec, price, compare
+    if edit.stock is not None:
+        variant.stock = edit.stock
+    variant.save()
+    if status != product.status:
+        product.status = status
+        product.save(update_fields=["status", "updated_at"])
+    return variant
+
+
+# ---- Merchants ---------------------------------------------------------------------------------
+
+
+def merchant_stats() -> dict[int, dict]:
+    """Per store: variants listed on Bigstore, how many are live, and its share of paid, non-cancelled
+    orders (orders containing its items, units and revenue of its own items only)."""
+    stats: dict[int, dict] = {}
+    variants = ProductVariant.objects.values("product__merchant_id").annotate(
+        products=Count("id"),
+        live=Count("id", filter=Q(product__status=Product.Status.ACTIVE, listed=True)),
+    )
+    for row in variants:
+        stats[row["product__merchant_id"]] = {"products": row["products"], "live": row["live"],
+                                              "orders": 0, "units": 0, "revenue": 0}  # fmt: skip
+    sales = (
+        OrderItem.objects.filter(order__in=paid_orders())
+        .values("merchant_id")
+        .annotate(orders=Count("order_id", distinct=True), units=Sum("qty"), revenue=Sum(F("price") * F("qty")))
+    )
+    for row in sales:
+        entry = stats.setdefault(row["merchant_id"], {"products": 0, "live": 0})
+        entry.update(orders=row["orders"], units=row["units"], revenue=row["revenue"])
+    return stats
+
+
+# ---- Customers ------------------------------------------------------------------------------------
+
+
+@dataclass
+class Customer:
+    key: str
+    name: str
+    email: str
+    phone: str
+    registered: bool
+    orders: int = 0
+    spend: int = 0
+    last_order: object = None
+    first_order: object = None
+
+
+def customers(q: str = "", now=None) -> list[Customer]:
+    """Buyer accounts plus everyone who has paid for an order, grouped by email (guests included).
+    `orders` counts paid orders, `spend` paid and not cancelled. Most spend first."""
+    people: dict[str, Customer] = {}
+    for user in User.objects.filter(is_staff=False, is_active=True):
+        email = user.email.lower()
+        people[email] = Customer(key=str(user.public_id), name=user.get_full_name(), email=email, phone=user.phone,
+                                 registered=True)  # fmt: skip
+
+    paid = Order.objects.filter(paid_at__isnull=False).annotate(email_key=Lower("email"))
+    groups = paid.values("email_key").annotate(
+        orders=Count("id"),
+        spend=Sum("total", filter=~Q(status=S.CANCELLED)),
+        last_order=Max("placed_at"),
+        first_order=Min("placed_at"),
+        latest_id=Max("id"),
+    )
+    groups = list(groups)
+    latest = {o.id: o for o in Order.objects.filter(id__in=[g["latest_id"] for g in groups])}
+    for g in groups:
+        person = people.get(g["email_key"])
+        if person is None:
+            order = latest[g["latest_id"]]
+            person = people[g["email_key"]] = Customer(
+                key=g["email_key"], name=order.name, email=g["email_key"], phone=order.phone, registered=False
+            )
+        person.orders, person.spend = g["orders"], g["spend"] or 0
+        person.last_order, person.first_order = g["last_order"], g["first_order"]
+
+    rows = list(people.values())
+    q = (q or "").strip().lower()
+    if q:
+        phone = normalize_phone(q)
+        rows = [c for c in rows if q in c.name.lower() or q in c.email or q in c.phone or (phone and c.phone == phone)]
+    return sorted(rows, key=lambda c: (-c.spend, -(c.last_order.timestamp() if c.last_order else 0), c.email))
