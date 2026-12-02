@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.delivery",
     "apps.cart",
+    "apps.orders",
 ]
 
 MIDDLEWARE = [
@@ -120,6 +121,8 @@ REST_FRAMEWORK = {
         "register": env("THROTTLE_REGISTER", default="10/hour"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/hour"),
         "admin_signup": env("THROTTLE_ADMIN_SIGNUP", default="5/hour"),
+        "place_order": env("THROTTLE_PLACE_ORDER", default="20/hour"),
+        "order_lookup": env("THROTTLE_ORDER_LOOKUP", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "NUM_PROXIES": env.int("NUM_PROXIES", default=0),  # 1 behind a load balancer, so throttles see the real IP
@@ -133,6 +136,11 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "CAMELIZE_NAMES": False,
+    "ENUM_NAME_OVERRIDES": {
+        "DeliveryMethodEnum": ["delivery", "pickup"],
+        "PaymentMethodEnum": ["mpesa", "card"],
+        "OrderStatusEnum": "apps.orders.models.OrderStatus",
+    },
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.contrib.djangorestframework_camel_case.camelize_serializer_fields",
         "drf_spectacular.hooks.postprocess_schema_enums",

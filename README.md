@@ -39,5 +39,6 @@ cd backend
 - `accounts` (admin): separate staff accounts for `/admin`; sign-up needs `ADMIN_SIGNUP_CODE`
 - `merchants`: official brand stores, managed from `/admin` (`/api/admin/merchants/`)
 - `delivery`: delivery rates and fee quotes (`/api/settings/delivery/`, `/api/delivery/quote/`), rates edited in `/admin`
+- `orders`: checkout (`POST /api/orders/`), order history, guest look-up by email, buyer cancel; one status machine
 - `cart`: signed-in buyers' carts (`/api/cart/`, `/api/cart/merge/` after sign-in)
 - `catalog`: categories and products (`/api/categories/`, `/api/products/`), cached 5 minutes; `seed_catalog` loads them

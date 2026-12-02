@@ -1,0 +1,99 @@
+from django.http import Http404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core.pagination import Standard
+
+from . import services
+from .serializers import OrderCreateSerializer, OrderSerializer
+from .throttles import GuestOrderLookupThrottle, PlaceOrderThrottle
+
+FIELD_ERRORS = OpenApiResponse(description="Field errors")
+
+
+def _out(request, order, code=status.HTTP_200_OK):
+    return Response(OrderSerializer(order, context={"request": request}).data, status=code)
+
+
+@extend_schema(tags=["orders"])
+class OrderListView(APIView):
+    """POST: anyone (guest checkout, or signed in as a buyer). GET: the signed-in buyer's orders."""
+
+    def get_permissions(self):
+        return [IsAuthenticated()] if self.request.method == "GET" else []
+
+    def get_throttles(self):
+        return [PlaceOrderThrottle()] if self.request.method == "POST" else []
+
+    @extend_schema(
+        parameters=[OpenApiParameter("status", OpenApiTypes.STR, enum=["open", "done"])],
+        responses={200: OrderSerializer(many=True)},
+    )
+    def get(self, request):
+        orders = services.buyer_orders(request.user, request.query_params.get("status"))
+        paginator = Standard()
+        page = paginator.paginate_queryset(orders, request, view=self)
+        return paginator.get_paginated_response(OrderSerializer(page, many=True, context={"request": request}).data)
+
+    @extend_schema(request=OrderCreateSerializer, responses={201: OrderSerializer, 400: FIELD_ERRORS})
+    def post(self, request):
+        data = OrderCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        order = services.create_order(
+            services.NewOrder(
+                items=v["items"],
+                name=v["contact"]["name"],
+                email=v["contact"]["email"],
+                phone=v["contact"]["phone"],
+                delivery_method=v["delivery"]["method"],
+                county=v["delivery"]["county"],
+                town=v["delivery"]["town"].strip(),
+                address=v["delivery"]["address"].strip(),
+                notes=v["delivery"]["notes"],
+                payment_method=v["payment"]["method"],
+                payment_phone=v["payment"]["phone"],
+                save_address=v["save_address"],
+            ),
+            user=request.user,
+            request=request,
+        )
+        return _out(request, order, status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["orders"])
+class OrderDetailView(APIView):
+    """The owner, or a guest passing ?email= with the order's contact email. Anyone else: 404.
+    The checkout page polls this every 3 seconds while the order is awaiting payment."""
+
+    permission_classes = []
+    throttle_classes = [GuestOrderLookupThrottle]
+
+    @extend_schema(parameters=[OpenApiParameter("email", OpenApiTypes.STR)], responses={200: OrderSerializer})
+    def get(self, request, number):
+        order = services.find_for_viewer(number, request.user, request.query_params.get("email"))
+        if order is None:
+            raise Http404
+        return _out(request, order)
+
+
+@extend_schema(tags=["orders"])
+class OrderCancelView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=None, responses={200: OrderSerializer, 400: OpenApiResponse(description=services.CANT_CANCEL)}
+    )
+    def post(self, request, number):
+        order = services.find_for_viewer(number, request.user)
+        if order is None:
+            raise Http404
+        try:
+            order = services.cancel_by_buyer(order, request.user)
+        except services.TransitionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return _out(request, services.find_for_viewer(number, request.user))

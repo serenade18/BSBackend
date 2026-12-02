@@ -16,7 +16,7 @@ ignore = ["RUF012"]
 allowed-confusables = ["–"]  # en dash in buyer-facing text ("1–2 business days"), as in the frontend
 
 [tool.ruff.lint.per-file-ignores]
-"*/tests/*" = ["S101", "S105", "S106"]
+"*/tests/*" = ["S101", "S105", "S106", "E501"]  # expected messages are long
 "bigstore/settings/test.py" = ["S105"]
 # User-facing password messages, not secrets
 "apps/accounts/services.py" = ["S105"]

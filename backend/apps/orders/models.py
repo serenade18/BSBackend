@@ -1,0 +1,121 @@
+"""Orders, their items (copied at the moment of purchase) and their status history."""
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+from apps.catalog.models import ProductVariant
+from apps.core.fields import PhoneNumberField
+from apps.core.kenya import COUNTY_CHOICES
+from apps.core.models import TimeStamped
+from apps.merchants.models import Merchant
+
+
+class OrderStatus(models.TextChoices):
+    AWAITING_PAYMENT = "awaiting_payment", "Awaiting payment"
+    PAYMENT_FAILED = "payment_failed", "Payment failed"
+    PLACED = "placed", "Placed"
+    CONFIRMED = "confirmed", "Confirmed"
+    SHIPPED = "shipped", "Shipped"
+    DELIVERED = "delivered", "Delivered"
+    CANCELLED = "cancelled", "Cancelled"
+
+
+class Order(TimeStamped):
+    class DeliveryMethod(models.TextChoices):
+        DELIVERY = "delivery", "Delivery"
+        PICKUP = "pickup", "Pickup"
+
+    class PaymentMethod(models.TextChoices):
+        MPESA = "mpesa", "M-Pesa"
+        CARD = "card", "Card"
+
+    number = models.CharField(max_length=20, unique=True, help_text="BS-YYMMDD-NNNN")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders",
+        help_text="Empty for guest checkout",
+    )  # fmt: skip
+
+    # Contact, as entered at checkout
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    phone = PhoneNumberField()
+
+    # Delivery: a copy of the address (later address-book edits don't change orders)
+    delivery_method = models.CharField(max_length=10, choices=DeliveryMethod.choices)
+    county = models.CharField(max_length=40, choices=COUNTY_CHOICES, blank=True)
+    town = models.CharField(max_length=80, blank=True)
+    address = models.CharField(max_length=200, blank=True)
+    notes = models.CharField(max_length=300, blank=True)
+    delivery_eta = models.CharField(max_length=60)
+
+    # Money: whole Kenyan shillings, all computed on the server
+    subtotal = models.PositiveIntegerField()
+    savings = models.PositiveIntegerField(default=0)
+    delivery_fee = models.PositiveIntegerField(default=0)
+    total = models.PositiveIntegerField()
+
+    status = models.CharField(
+        max_length=20, choices=OrderStatus.choices, default=OrderStatus.AWAITING_PAYMENT, db_index=True
+    )
+    payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices)
+    payment_phone = PhoneNumberField(blank=True, help_text="The M-Pesa number the payment prompt goes to")
+    placed_at = models.DateTimeField(default=timezone.now, db_index=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    refund_due = models.BooleanField(default=False, help_text="Cancelled after payment: refund by hand (for now)")
+    cancelled_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-placed_at", "-id"]
+        indexes = [models.Index(fields=["user", "-placed_at"])]
+
+    def __str__(self):
+        return self.number
+
+    @property
+    def is_pickup(self) -> bool:
+        return self.delivery_method == self.DeliveryMethod.PICKUP
+
+
+class OrderItem(TimeStamped):
+    class Fulfilment(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        SHIPPED = "shipped", "Shipped"
+        DELIVERED = "delivered", "Delivered"
+        CANCELLED = "cancelled", "Cancelled"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT, related_name="+")
+    merchant = models.ForeignKey(Merchant, on_delete=models.PROTECT, related_name="order_items")
+    # Copies, so the order reads the same if the product changes later
+    name = models.CharField(max_length=160)
+    variant_label = models.CharField(max_length=120, blank=True)
+    price = models.PositiveIntegerField()
+    compare_at_price = models.PositiveIntegerField(null=True, blank=True)
+    image_url = models.URLField(max_length=500, blank=True)
+    qty = models.PositiveSmallIntegerField()
+    fulfilment_status = models.CharField(max_length=12, choices=Fulfilment.choices, default=Fulfilment.PENDING)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.qty} x {self.name}"
+
+
+class OrderEvent(models.Model):
+    """One status change. from_status is blank for the order being created; `by` empty = the system."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
+    from_status = models.CharField(max_length=20, choices=OrderStatus.choices, blank=True)
+    to_status = models.CharField(max_length=20, choices=OrderStatus.choices)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    note = models.CharField(max_length=300, blank=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["at", "id"]
+
+    def __str__(self):
+        return f"{self.order}: {self.from_status or 'new'} -> {self.to_status}"
