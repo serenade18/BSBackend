@@ -23,6 +23,10 @@ cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH
 ../.venv/bin/python manage.py runserver
 ```
 
+## Deploy
+
+Staging on DigitalOcean App Platform: [docs/deploy-digitalocean.md](docs/deploy-digitalocean.md).
+
 ## Checks
 
 ```sh

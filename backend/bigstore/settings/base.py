@@ -100,7 +100,8 @@ AWS_S3_CUSTOM_DOMAIN = (
 AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="") or None  # e.g. fra1 for DigitalOcean Spaces
 AWS_DEFAULT_ACL = env("AWS_DEFAULT_ACL", default="") or None  # "public-read" on Spaces (files are private by default)
 AWS_LOCATION = env("AWS_LOCATION", default="")  # folder in the bucket, e.g. "staging", to share one bucket
-AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="") or None  # "virtual": bucket.region.digitaloceanspaces.com
+# "virtual": image URLs like https://<bucket>.<region>.digitaloceanspaces.com/…
+AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="") or None
 AWS_QUERYSTRING_AUTH = False  # public product images; nothing private is uploaded
 AWS_S3_FILE_OVERWRITE = False
 STORAGES = {
