@@ -90,7 +90,9 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     `/api/admin/promo-banners/`. Create and edit take JSON or multipart (images: `image`; `banner` + `product`);
     promo big words are `bigText1`/`bigText2` in, `bigText` out. Links must be `/…`, `https://…` or `#`. New items go
     last; a reorder must list every id once. Replaced or deleted images are removed from storage after commit.
-    Category tiles, brands and news posts are still loaded only by `seed_content`.
+    The same for the rest of the home page: `/api/admin/category-tiles/` (one tile per category; cut-outs under
+    `…/{id}/images/` with a fixed `layout` the frontend knows), `/api/admin/brand-strip/` (names unique, any case) and
+    `/api/admin/news-posts/` (no order view: newest date first).
   - Category pages pick their closing banner by its big words (FOLD WEEK, BIG SCREEN, BIG SAVE) in the frontend, so
     renaming one of those banners takes it off its category pages.
 

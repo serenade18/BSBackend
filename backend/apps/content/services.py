@@ -1,7 +1,7 @@
 """What the home page shows. Best sellers follow the catalogue's rules (apps.catalog.services)."""
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Prefetch, QuerySet
 
 from apps.catalog import services as catalog
@@ -95,3 +95,76 @@ def reorder(model, ids: list[int]) -> list:
             obj.sort_order = position
             obj.save(update_fields=["sort_order", "updated_at"])
     return [items[pk] for pk in ids]
+
+
+# ---- Category tiles, brand strip, news posts ------------------------------------------------------------
+
+TILE_TAKEN = "This category already has a tile. Edit that one instead."
+BRAND_TAKEN = "The brand strip already has this brand."
+
+
+def create_category_tile(*, category, **fields) -> CategoryTile:
+    """One tile per category; new tiles go last (the home page puts the first three in the top row)."""
+    if CategoryTile.objects.filter(category=category).exists():
+        raise ValidationError({"category": [TILE_TAKEN]})
+    try:
+        return _save(CategoryTile(category=category, sort_order=_next_position(CategoryTile)), {}, fields)
+    except IntegrityError:
+        raise ValidationError({"category": [TILE_TAKEN]}) from None
+
+
+def update_category_tile(tile: CategoryTile, **fields) -> CategoryTile:
+    """Any of tagline, watermark, variant, size. The category stays the same."""
+    return _save(tile, {}, fields)
+
+
+def delete_category_tile(tile: CategoryTile) -> None:
+    files = [(i.image.storage, i.image.name) for i in tile.images.all() if i.image]
+    with transaction.atomic():
+        tile.delete()
+        transaction.on_commit(lambda: [storage.delete(name) for storage, name in files])
+
+
+def add_tile_image(tile: CategoryTile, *, image, layout: str) -> CategoryTileImage:
+    position = _next_position_in(tile.images.all())
+    return _save(CategoryTileImage(tile=tile, sort_order=position), {"image": image}, {"layout": layout})
+
+
+def update_tile_image(tile_image: CategoryTileImage, *, image=None, **fields) -> CategoryTileImage:
+    return _save(tile_image, {"image": image}, fields)
+
+
+def create_brand(*, name: str, logo) -> Brand:
+    _check_brand_name(name)
+    try:
+        return _save(Brand(name=name, sort_order=_next_position(Brand)), {"logo": logo}, {})
+    except IntegrityError:
+        raise ValidationError({"name": [BRAND_TAKEN]}) from None
+
+
+def update_brand(brand: Brand, *, logo=None, **fields) -> Brand:
+    if "name" in fields:
+        _check_brand_name(fields["name"], exclude=brand)
+    try:
+        return _save(brand, {"logo": logo}, fields)
+    except IntegrityError:
+        raise ValidationError({"name": [BRAND_TAKEN]}) from None
+
+
+def _check_brand_name(name: str, exclude: Brand | None = None) -> None:
+    others = Brand.objects.exclude(pk=exclude.pk) if exclude else Brand.objects.all()
+    if others.filter(name__iexact=name).exists():
+        raise ValidationError({"name": [BRAND_TAKEN]})
+
+
+def create_news_post(*, image, **fields) -> NewsPost:
+    return _save(NewsPost(), {"image": image}, fields)
+
+
+def update_news_post(post: NewsPost, *, image=None, **fields) -> NewsPost:
+    return _save(post, {"image": image}, fields)
+
+
+def _next_position_in(qs) -> int:
+    last = qs.order_by("-sort_order").values_list("sort_order", flat=True).first()
+    return 0 if last is None else last + 1

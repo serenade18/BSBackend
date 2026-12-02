@@ -167,6 +167,7 @@ SPECTACULAR_SETTINGS = {
         "OrderStatusEnum": "apps.orders.models.OrderStatus",
         "PromoVariantEnum": "apps.content.models.PromoBanner.Variant",
         "TileVariantEnum": "apps.content.models.CategoryTile.Variant",
+        "TileSizeEnum": "apps.content.models.CategoryTile.Size",
     },
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.contrib.djangorestframework_camel_case.camelize_serializer_fields",

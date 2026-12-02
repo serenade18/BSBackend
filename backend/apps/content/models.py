@@ -119,13 +119,23 @@ class CategoryTile(TimeStamped):
 
 
 class CategoryTileImage(ImageModel):
-    """A product cut-out on a tile. `layout` tells the frontend where it sits ("phone-back", "tv", …)."""
+    """A product cut-out on a tile. `layout` tells the frontend where it sits (src/components/CategoryTiles.tsx)."""
+
+    class Layout(models.TextChoices):
+        PHONE_BACK = "phone-back", "Phone, behind (tilted left)"
+        PHONE_FRONT = "phone-front", "Phone, in front (tilted right)"
+        TABLET = "tablet", "Tablet"
+        LAPTOP = "laptop", "Laptop"
+        TV = "tv", "TV (bottom right)"
+        SOUNDBAR = "soundbar", "Soundbar (bottom, desktop only)"
+        BUDS = "buds", "Earbuds"
+        WOOFER = "woofer", "Speaker (bottom right, desktop only)"
 
     tile = models.ForeignKey(CategoryTile, on_delete=models.CASCADE, related_name="images")
     image = UploadedImageField(upload_to="content/tiles/", width_field="width", height_field="height")
     width = models.PositiveIntegerField(null=True, editable=False)
     height = models.PositiveIntegerField(null=True, editable=False)
-    layout = models.SlugField(max_length=30)
+    layout = models.CharField(max_length=30, choices=Layout.choices)
     sort_order = models.PositiveIntegerField(default=0)
 
     class Meta:

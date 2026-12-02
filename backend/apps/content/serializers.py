@@ -3,11 +3,12 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from apps.catalog.models import Category
 from apps.catalog.serializers import ProductSerializer
 from apps.core import images
 from apps.core.images import image_asset
 
-from .models import Brand, CategoryTile, HeroSlide, NewsPost, PromoBanner
+from .models import Brand, CategoryTile, CategoryTileImage, HeroSlide, NewsPost, PromoBanner, hex_colour
 
 
 class _ImageMixin:
@@ -209,3 +210,99 @@ class ReorderSerializer(serializers.Serializer):
         child=serializers.IntegerField(), allow_empty=True,
         error_messages={"required": "Send the ids in the new order.", "not_a_list": "Send the ids in the new order."},
     )  # fmt: skip
+
+
+# ---- /admin: category tiles, brand strip, news posts ----------------------------------------------------
+
+CHOOSE_CATEGORY = "Choose a category."
+CHOOSE_TILE_VARIANT = "Choose navy, gold, orange, mist or green."
+CHOOSE_SIZE = "Choose small, medium or large."
+CHOOSE_LAYOUT = "Choose where the cut-out sits on the tile."
+UPLOAD_CUTOUT_IMAGE = "Upload the product cut-out."
+UPLOAD_LOGO = "Upload the brand's logo."
+UPLOAD_NEWS_IMAGE = "Upload the picture for the card."
+
+
+def _choice(choices, message):
+    return serializers.ChoiceField(choices=choices, error_messages={**_messages(message), "invalid_choice": message})
+
+
+class CategoryTileAdminSerializer(CategoryTileSerializer):
+    images = serializers.SerializerMethodField()
+
+    class Meta(CategoryTileSerializer.Meta):
+        fields = [*CategoryTileSerializer.Meta.fields, "sort_order"]
+
+    def get_images(self, obj) -> list[dict]:
+        return [
+            {**self.asset(i.image, "", i.width, i.height), "id": i.id, "layout": i.layout} for i in obj.images.all()
+        ]
+
+
+class CategoryTileInputSerializer(serializers.Serializer):
+    """Create (category, tagline, watermark required) or update (any field but the category)."""
+
+    category = serializers.SlugRelatedField(
+        slug_field="slug",
+        queryset=Category.objects.all(),
+        error_messages={**_messages(CHOOSE_CATEGORY), "does_not_exist": CHOOSE_CATEGORY},
+    )
+    tagline = _text("Enter a short line above the name, like iPad & Android.", 80)
+    watermark = _text("Enter the big faded word, like TABLETS.", 20)
+    variant = _choice(CategoryTile.Variant.values, CHOOSE_TILE_VARIANT)
+    size = _choice(CategoryTile.Size.values, CHOOSE_SIZE)
+
+    def validate(self, attrs):
+        if self.partial:
+            attrs.pop("category", None)  # a tile stays with its category
+        return {k: v.strip() if isinstance(v, str) else v for k, v in attrs.items()}
+
+
+class TileImageInputSerializer(serializers.Serializer):
+    image = _UploadField(UPLOAD_CUTOUT_IMAGE)
+    layout = _choice(CategoryTileImage.Layout.values, CHOOSE_LAYOUT)
+
+
+class TileImageAdminSerializer(_ImageMixin, serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CategoryTileImage
+        fields = ["id", "layout", "image"]
+
+    def get_image(self, obj) -> dict:
+        return self.asset(obj.image, "", obj.width, obj.height)
+
+
+class BrandAdminSerializer(BrandSerializer):
+    class Meta(BrandSerializer.Meta):
+        fields = [*BrandSerializer.Meta.fields, "sort_order"]
+
+
+class BrandInputSerializer(serializers.Serializer):
+    name = _text("Enter the brand name, like Samsung.", 60)
+    logo = _UploadField(UPLOAD_LOGO)
+
+    def validate_name(self, value):
+        return value.strip()
+
+
+class NewsPostInputSerializer(serializers.Serializer):
+    date = serializers.DateField(
+        error_messages={**_messages("Enter the date, like 2026-11-24."), "invalid": "Enter the date, like 2026-11-24."}
+    )
+    title = _text("Enter the title, like QLED or LED: Which Smart TV?", 120)
+    excerpt = _text("Enter a sentence about the post.", 200)
+    background = _text("Use a colour like #101C35.", 7)
+    image = _UploadField(UPLOAD_NEWS_IMAGE)
+    image_alt = serializers.CharField(max_length=200, required=False, allow_blank=True)
+
+    def validate_background(self, value):
+        try:
+            hex_colour(value.strip())
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+        return value.strip().upper()
+
+    def validate(self, attrs):
+        return {k: v.strip() if isinstance(v, str) else v for k, v in attrs.items()}
