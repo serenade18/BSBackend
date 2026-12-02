@@ -1,0 +1,1603 @@
+{
+ "_note": "Generated from the frontend's src/lib/catalog.ts. Stock levels are placeholders (10 each); set real ones in /admin.",
+ "merchants": [
+  {
+   "name": "Samsung Official Store",
+   "brand": "Samsung",
+   "logo": "brands/samsung.png"
+  },
+  {
+   "name": "Apple Official Store",
+   "brand": "Apple",
+   "logo": "brands/apple.png"
+  },
+  {
+   "name": "Tecno Official Store",
+   "brand": "Tecno",
+   "logo": null
+  },
+  {
+   "name": "Redmi Official Store",
+   "brand": "Xiaomi",
+   "logo": null
+  },
+  {
+   "name": "TCL Official Store",
+   "brand": "TCL",
+   "logo": null
+  },
+  {
+   "name": "Sony Official Store",
+   "brand": "Sony",
+   "logo": null
+  },
+  {
+   "name": "Lenovo Official Store",
+   "brand": "Lenovo",
+   "logo": null
+  }
+ ],
+ "categories": [
+  {
+   "slug": "smartphones",
+   "name": "Smartphones",
+   "title": "Smartphones & Mobile Phones",
+   "description": "Approved brands and models, with storage and colour options, key specs, warranty and availability on every listing.",
+   "banner": "banners/category-smartphones.png",
+   "bannerAlt": "Category: Smartphones & Mobile Phones. Approved brands and models, with storage and colour options, key specs, warranty and availability on every listing.",
+   "allLabel": "All phones",
+   "optionLabel": "Storage",
+   "groups": [
+    {
+     "key": "new",
+     "label": "New generation"
+    },
+    {
+     "key": "fold",
+     "label": "Foldables"
+    },
+    {
+     "key": "value",
+     "label": "Best value"
+    }
+   ],
+   "heroImages": [
+    "products/galaxy-s25-ultra.png",
+    "products/iphone-17-pro-max.png",
+    "products/galaxy-z-fold7.png"
+   ]
+  },
+  {
+   "slug": "tablets",
+   "name": "Tablets",
+   "title": "Tablets",
+   "description": "iPad and Galaxy Tab models with storage, Wi-Fi or cellular options, key specs, warranty and availability on every listing.",
+   "banner": "banners/category-tablets.png",
+   "bannerAlt": "Category: Tablets. iPad and Galaxy Tab models with storage, Wi-Fi or cellular options, key specs, warranty and availability on every listing.",
+   "allLabel": "All tablets",
+   "optionLabel": "Storage",
+   "groups": [
+    {
+     "key": "ipad",
+     "label": "iPad"
+    },
+    {
+     "key": "galaxy",
+     "label": "Galaxy Tab"
+    },
+    {
+     "key": "value",
+     "label": "Best value"
+    }
+   ],
+   "heroImages": [
+    "products/ipad-mini-7.png",
+    "products/galaxy-tab-s10-fe.png",
+    "products/ipad-air-5.png"
+   ]
+  },
+  {
+   "slug": "tvs-home-entertainment",
+   "name": "TVs & Home Entertainment",
+   "title": "TVs & Home Entertainment",
+   "description": "Smart TVs, soundbars and home theatre systems, with screen size, resolution, smart platform and warranty on every listing.",
+   "banner": "banners/category-tvs-home-entertainment.png",
+   "bannerAlt": "Category: TVs & Home Entertainment. Smart TVs, soundbars and home theatre systems, with screen size, resolution, smart platform and warranty on every listing.",
+   "allLabel": "All TVs & audio",
+   "optionLabel": "Screen size",
+   "groups": [
+    {
+     "key": "tv",
+     "label": "Smart TVs"
+    },
+    {
+     "key": "audio",
+     "label": "Soundbars & home theatre"
+    }
+   ],
+   "heroImages": [
+    "products/sony-ht-s20r.png",
+    "products/tcl-65c645.png",
+    "products/sony-ht-s40r.png"
+   ]
+  },
+  {
+   "slug": "accessories-gadgets",
+   "name": "Accessories & Gadgets",
+   "title": "Accessories & Gadgets",
+   "description": "Earbuds, styluses, mice, bags and adapters from official stores, with compatibility and warranty on every listing.",
+   "banner": "banners/category-accessories-gadgets.png",
+   "bannerAlt": "Category: Accessories & Gadgets. Earbuds, styluses, mice, bags and adapters from official stores, with compatibility and warranty on every listing.",
+   "allLabel": "All accessories",
+   "optionLabel": "",
+   "groups": [
+    {
+     "key": "audio",
+     "label": "Audio"
+    },
+    {
+     "key": "stylus",
+     "label": "Styluses"
+    },
+    {
+     "key": "computer",
+     "label": "Computer accessories"
+    }
+   ],
+   "heroImages": [
+    "products/lenovo-b210-backpack.png",
+    "products/airpods-pro-2.png",
+    "products/lenovo-300-mouse.png"
+   ]
+  },
+  {
+   "slug": "laptops-computers",
+   "name": "Laptops & Computers",
+   "title": "Laptops & Computers",
+   "description": "Business, everyday and gaming laptops with processor, memory, storage and display specs, plus warranty on every listing.",
+   "banner": "banners/category-laptops-computers.png",
+   "bannerAlt": "Category: Laptops & Computers. Business, everyday and gaming laptops with processor, memory, storage and display specs, plus warranty on every listing.",
+   "allLabel": "All laptops",
+   "optionLabel": "Screen size",
+   "groups": [
+    {
+     "key": "business",
+     "label": "Business"
+    },
+    {
+     "key": "everyday",
+     "label": "Everyday"
+    },
+    {
+     "key": "gaming",
+     "label": "Gaming"
+    }
+   ],
+   "heroImages": [
+    "products/thinkpad-x1-carbon-g10.png",
+    "products/legion-5-pro.png",
+    "products/thinkbook-13s-g2.png"
+   ]
+  }
+ ],
+ "products": [
+  {
+   "name": "Samsung Galaxy S25 Ultra",
+   "brand": "Samsung",
+   "category": "smartphones",
+   "merchant": "Samsung Official Store",
+   "group": "new",
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.9\" Dynamic AMOLED 2X, 120Hz"
+    },
+    {
+     "label": "Processor",
+     "value": "Snapdragon 8 Elite for Galaxy"
+    },
+    {
+     "label": "Memory",
+     "value": "12GB RAM"
+    },
+    {
+     "label": "Main camera",
+     "value": "200MP + 50MP + 50MP + 10MP"
+    },
+    {
+     "label": "Front camera",
+     "value": "12MP"
+    },
+    {
+     "label": "Battery",
+     "value": "5,000mAh · 45W charging"
+    },
+    {
+     "label": "S Pen",
+     "value": "Built in"
+    },
+    {
+     "label": "Software",
+     "value": "Android 15, One UI 7"
+    }
+   ],
+   "inTheBox": [
+    "Galaxy S25 Ultra",
+    "S Pen (built in)",
+    "USB-C to USB-C cable",
+    "SIM ejection pin",
+    "Quick start guide"
+   ],
+   "watermark": "ULTRA",
+   "colours": [
+    {
+     "name": "Titanium Silverblue",
+     "hex": "#B7C3D6"
+    },
+    {
+     "name": "Titanium Black",
+     "hex": "#2B2D31"
+    },
+    {
+     "name": "Titanium Gray",
+     "hex": "#8C8E91"
+    },
+    {
+     "name": "Titanium Whitesilver",
+     "hex": "#E4E4E2"
+    }
+   ],
+   "status": "active",
+   "bestSeller": true,
+   "related": [
+    "galaxy-z-fold7-256",
+    "iphone-17-pro",
+    "galaxy-s25-fe-256",
+    "tecno-phantom-v-fold-256"
+   ],
+   "sortOrder": 0,
+   "variants": [
+    {
+     "id": 1,
+     "slug": "galaxy-s25-ultra-256",
+     "sku": "GALAXY-S25-ULTRA-256",
+     "name": "Samsung Galaxy S25 Ultra 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · 12GB RAM",
+     "price": 120000,
+     "compareAtPrice": 130000,
+     "stock": 10,
+     "image": "products/galaxy-s25-ultra.png",
+     "imageAlt": "Samsung Galaxy S25 Ultra",
+     "sortOrder": 0
+    },
+    {
+     "id": 5,
+     "slug": "galaxy-s25-ultra-512",
+     "sku": "GALAXY-S25-ULTRA-512",
+     "name": "Samsung Galaxy S25 Ultra 512GB",
+     "storage": "512GB",
+     "option": "",
+     "spec": "512GB · 12GB RAM",
+     "price": 130000,
+     "compareAtPrice": 140000,
+     "stock": 10,
+     "image": "products/galaxy-s25-ultra.png",
+     "imageAlt": "Samsung Galaxy S25 Ultra",
+     "sortOrder": 4
+    }
+   ]
+  },
+  {
+   "name": "Apple iPhone 17 Pro Max",
+   "brand": "Apple",
+   "category": "smartphones",
+   "merchant": "Apple Official Store",
+   "group": "new",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 1,
+   "variants": [
+    {
+     "id": 2,
+     "slug": "iphone-17-pro-max",
+     "sku": "IPHONE-17-PRO-MAX",
+     "name": "Apple iPhone 17 Pro Max",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · 12GB RAM",
+     "price": 206000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/iphone-17-pro-max.png",
+     "imageAlt": "Apple iPhone 17 Pro Max in orange",
+     "sortOrder": 1
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy Z Fold7 256GB",
+   "brand": "Samsung",
+   "category": "smartphones",
+   "merchant": "Samsung Official Store",
+   "group": "fold",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 2,
+   "variants": [
+    {
+     "id": 3,
+     "slug": "galaxy-z-fold7-256",
+     "sku": "GALAXY-Z-FOLD7-256",
+     "name": "Samsung Galaxy Z Fold7 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · Foldable",
+     "price": 184000,
+     "compareAtPrice": 198000,
+     "stock": 10,
+     "image": "products/galaxy-z-fold7.png",
+     "imageAlt": "Samsung Galaxy Z Fold7",
+     "sortOrder": 2
+    }
+   ]
+  },
+  {
+   "name": "Apple iPhone 17 Pro",
+   "brand": "Apple",
+   "category": "smartphones",
+   "merchant": "Apple Official Store",
+   "group": "new",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 3,
+   "variants": [
+    {
+     "id": 4,
+     "slug": "iphone-17-pro",
+     "sku": "IPHONE-17-PRO",
+     "name": "Apple iPhone 17 Pro",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · 12GB RAM",
+     "price": 182000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/iphone-17-pro.png",
+     "imageAlt": "Apple iPhone 17 Pro",
+     "sortOrder": 3
+    }
+   ]
+  },
+  {
+   "name": "Tecno Phantom V Fold 256GB",
+   "brand": "Tecno",
+   "category": "smartphones",
+   "merchant": "Tecno Official Store",
+   "group": "fold",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 5,
+   "variants": [
+    {
+     "id": 6,
+     "slug": "tecno-phantom-v-fold-256",
+     "sku": "TECNO-PHANTOM-V-FOLD-256",
+     "name": "Tecno Phantom V Fold 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · Foldable · 12GB RAM",
+     "price": 124995,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tecno-phantom-v-fold.png",
+     "imageAlt": "Tecno Phantom V Fold",
+     "sortOrder": 5
+    }
+   ]
+  },
+  {
+   "name": "Apple iPhone 17 256GB",
+   "brand": "Apple",
+   "category": "smartphones",
+   "merchant": "Apple Official Store",
+   "group": "new",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 6,
+   "variants": [
+    {
+     "id": 7,
+     "slug": "iphone-17-256",
+     "sku": "IPHONE-17-256",
+     "name": "Apple iPhone 17 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · 8GB RAM",
+     "price": 130000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/iphone-17.png",
+     "imageAlt": "Apple iPhone 17",
+     "sortOrder": 6
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy S25 FE 256GB",
+   "brand": "Samsung",
+   "category": "smartphones",
+   "merchant": "Samsung Official Store",
+   "group": "value",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 7,
+   "variants": [
+    {
+     "id": 8,
+     "slug": "galaxy-s25-fe-256",
+     "sku": "GALAXY-S25-FE-256",
+     "name": "Samsung Galaxy S25 FE 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "256GB · 8GB RAM",
+     "price": 80000,
+     "compareAtPrice": 86000,
+     "stock": 10,
+     "image": "products/galaxy-s25-fe.png",
+     "imageAlt": "Samsung Galaxy S25 FE",
+     "sortOrder": 7
+    }
+   ]
+  },
+  {
+   "name": "Apple iPhone 16 128GB",
+   "brand": "Apple",
+   "category": "smartphones",
+   "merchant": "Apple Official Store",
+   "group": "value",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 8,
+   "variants": [
+    {
+     "id": 9,
+     "slug": "iphone-16-128",
+     "sku": "IPHONE-16-128",
+     "name": "Apple iPhone 16 128GB",
+     "storage": "128GB",
+     "option": "",
+     "spec": "128GB · 8GB RAM",
+     "price": 93000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/iphone-16.png",
+     "imageAlt": "Apple iPhone 16",
+     "sortOrder": 8
+    }
+   ]
+  },
+  {
+   "name": "Tecno Camon 20 Premier 5G",
+   "brand": "Tecno",
+   "category": "smartphones",
+   "merchant": "Tecno Official Store",
+   "group": "value",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 9,
+   "variants": [
+    {
+     "id": 10,
+     "slug": "tecno-camon-20-premier",
+     "sku": "TECNO-CAMON-20-PREMIER",
+     "name": "Tecno Camon 20 Premier 5G",
+     "storage": "512GB",
+     "option": "",
+     "spec": "512GB · 8GB RAM",
+     "price": 59995,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tecno-camon-20-premier.png",
+     "imageAlt": "Tecno Camon 20 Premier 5G",
+     "sortOrder": 9
+    }
+   ]
+  },
+  {
+   "name": "Xiaomi Redmi Note 13 Pro",
+   "brand": "Xiaomi",
+   "category": "smartphones",
+   "merchant": "Redmi Official Store",
+   "group": "value",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 10,
+   "variants": [
+    {
+     "id": 11,
+     "slug": "redmi-note-13-pro",
+     "sku": "REDMI-NOTE-13-PRO",
+     "name": "Xiaomi Redmi Note 13 Pro",
+     "storage": "",
+     "option": "",
+     "spec": "Dual SIM · 5G",
+     "price": 52900,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/redmi-note-13-pro.png",
+     "imageAlt": "Xiaomi Redmi Note 13 Pro",
+     "sortOrder": 10
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy Z Fold8",
+   "brand": "Samsung",
+   "category": "smartphones",
+   "merchant": "Samsung Official Store",
+   "group": "fold",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "coming_soon",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 11,
+   "variants": [
+    {
+     "id": 12,
+     "slug": "galaxy-z-fold8",
+     "sku": "GALAXY-Z-FOLD8",
+     "name": "Samsung Galaxy Z Fold8",
+     "storage": "",
+     "option": "",
+     "spec": "Fold8 Ultra & Fold8",
+     "price": 0,
+     "compareAtPrice": null,
+     "stock": 0,
+     "image": "products/galaxy-z-fold8-pair.png",
+     "imageAlt": "Samsung Galaxy Z Fold8 Ultra and Fold8",
+     "sortOrder": 11
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy Tab S10 Ultra",
+   "brand": "Samsung",
+   "category": "tablets",
+   "merchant": "Samsung Official Store",
+   "group": "galaxy",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 12,
+   "variants": [
+    {
+     "id": 16,
+     "slug": "galaxy-tab-s10-ultra",
+     "sku": "GALAXY-TAB-S10-ULTRA",
+     "name": "Samsung Galaxy Tab S10 Ultra",
+     "storage": "256GB",
+     "option": "",
+     "spec": "14.6\" · 256GB · S Pen",
+     "price": 143000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/galaxy-tab-s10-ultra.png",
+     "imageAlt": "Samsung Galaxy Tab S10 Ultra",
+     "sortOrder": 12
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy Tab S10 FE",
+   "brand": "Samsung",
+   "category": "tablets",
+   "merchant": "Samsung Official Store",
+   "group": "galaxy",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 13,
+   "variants": [
+    {
+     "id": 17,
+     "slug": "galaxy-tab-s10-fe",
+     "sku": "GALAXY-TAB-S10-FE",
+     "name": "Samsung Galaxy Tab S10 FE",
+     "storage": "128GB",
+     "option": "",
+     "spec": "10.9\" · 128GB · S Pen",
+     "price": 71500,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/galaxy-tab-s10-fe.png",
+     "imageAlt": "Samsung Galaxy Tab S10 FE",
+     "sortOrder": 13
+    }
+   ]
+  },
+  {
+   "name": "Samsung Galaxy Tab A9+",
+   "brand": "Samsung",
+   "category": "tablets",
+   "merchant": "Samsung Official Store",
+   "group": "value",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 14,
+   "variants": [
+    {
+     "id": 18,
+     "slug": "galaxy-tab-a9-plus-128",
+     "sku": "GALAXY-TAB-A9-PLUS-128",
+     "name": "Samsung Galaxy Tab A9+ 128GB",
+     "storage": "128GB",
+     "option": "",
+     "spec": "11\" · 128GB",
+     "price": 29000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/galaxy-tab-a9-plus.png",
+     "imageAlt": "Samsung Galaxy Tab A9+",
+     "sortOrder": 14
+    },
+    {
+     "id": 19,
+     "slug": "galaxy-tab-a9-plus-64",
+     "sku": "GALAXY-TAB-A9-PLUS-64",
+     "name": "Samsung Galaxy Tab A9+ 64GB",
+     "storage": "64GB",
+     "option": "",
+     "spec": "11\" · 64GB",
+     "price": 24500,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/galaxy-tab-a9-plus.png",
+     "imageAlt": "Samsung Galaxy Tab A9+",
+     "sortOrder": 15
+    }
+   ]
+  },
+  {
+   "name": "Apple iPad Air 11\" (M2)",
+   "brand": "Apple",
+   "category": "tablets",
+   "merchant": "Apple Official Store",
+   "group": "ipad",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 16,
+   "variants": [
+    {
+     "id": 20,
+     "slug": "ipad-air-11-m2-128",
+     "sku": "IPAD-AIR-11-M2-128",
+     "name": "Apple iPad Air 11\" (M2) 128GB",
+     "storage": "128GB",
+     "option": "",
+     "spec": "11\" · M2 chip · 128GB",
+     "price": 110000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/ipad-air-m2.png",
+     "imageAlt": "Apple iPad Air 11-inch with M2",
+     "sortOrder": 16
+    },
+    {
+     "id": 21,
+     "slug": "ipad-air-11-m2-256",
+     "sku": "IPAD-AIR-11-M2-256",
+     "name": "Apple iPad Air 11\" (M2) 256GB",
+     "storage": "256GB",
+     "option": "",
+     "spec": "11\" · M2 chip · 256GB",
+     "price": 133100,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/ipad-air-m2.png",
+     "imageAlt": "Apple iPad Air 11-inch with M2",
+     "sortOrder": 17
+    }
+   ]
+  },
+  {
+   "name": "Apple iPad mini (A17 Pro)",
+   "brand": "Apple",
+   "category": "tablets",
+   "merchant": "Apple Official Store",
+   "group": "ipad",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 18,
+   "variants": [
+    {
+     "id": 22,
+     "slug": "ipad-mini-7",
+     "sku": "IPAD-MINI-7",
+     "name": "Apple iPad mini (A17 Pro)",
+     "storage": "",
+     "option": "",
+     "spec": "8.3\" · A17 Pro chip",
+     "price": 123200,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/ipad-mini-7.png",
+     "imageAlt": "Apple iPad mini with A17 Pro",
+     "sortOrder": 18
+    }
+   ]
+  },
+  {
+   "name": "Apple iPad Air (5th generation)",
+   "brand": "Apple",
+   "category": "tablets",
+   "merchant": "Apple Official Store",
+   "group": "ipad",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 19,
+   "variants": [
+    {
+     "id": 23,
+     "slug": "ipad-air-5",
+     "sku": "IPAD-AIR-5",
+     "name": "Apple iPad Air (5th generation)",
+     "storage": "",
+     "option": "",
+     "spec": "10.9\" · M1 chip",
+     "price": 93500,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/ipad-air-5.png",
+     "imageAlt": "Apple iPad Air 5th generation in starlight",
+     "sortOrder": 19
+    }
+   ]
+  },
+  {
+   "name": "TCL 55C645 55\" 4K QLED",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 20,
+   "variants": [
+    {
+     "id": 13,
+     "slug": "tcl-55c645",
+     "sku": "TCL-55C645",
+     "name": "TCL 55C645 55\" 4K QLED",
+     "storage": "",
+     "option": "55\"",
+     "spec": "4K QLED · Google TV",
+     "price": 62700,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-55c645.png",
+     "imageAlt": "TCL 55C645 QLED TV",
+     "sortOrder": 20
+    }
+   ]
+  },
+  {
+   "name": "TCL 75C645 75\" 4K QLED",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 21,
+   "variants": [
+    {
+     "id": 24,
+     "slug": "tcl-75c645",
+     "sku": "TCL-75C645",
+     "name": "TCL 75C645 75\" 4K QLED",
+     "storage": "",
+     "option": "75\"",
+     "spec": "4K QLED · Google TV",
+     "price": 196800,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-75c645.png",
+     "imageAlt": "TCL 75C645 QLED TV",
+     "sortOrder": 21
+    }
+   ]
+  },
+  {
+   "name": "TCL 65C645 65\" 4K QLED",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 22,
+   "variants": [
+    {
+     "id": 25,
+     "slug": "tcl-65c645",
+     "sku": "TCL-65C645",
+     "name": "TCL 65C645 65\" 4K QLED",
+     "storage": "",
+     "option": "65\"",
+     "spec": "4K QLED · Google TV",
+     "price": 120000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-65c645.png",
+     "imageAlt": "TCL 65C645 QLED TV",
+     "sortOrder": 22
+    }
+   ]
+  },
+  {
+   "name": "TCL 50P635 50\" 4K LED",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 23,
+   "variants": [
+    {
+     "id": 26,
+     "slug": "tcl-50p635",
+     "sku": "TCL-50P635",
+     "name": "TCL 50P635 50\" 4K LED",
+     "storage": "",
+     "option": "50\"",
+     "spec": "4K HDR · Google TV",
+     "price": 54000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-50p635.png",
+     "imageAlt": "TCL 50P635 LED TV",
+     "sortOrder": 23
+    }
+   ]
+  },
+  {
+   "name": "TCL 43P635 43\" 4K LED",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 24,
+   "variants": [
+    {
+     "id": 27,
+     "slug": "tcl-43p635",
+     "sku": "TCL-43P635",
+     "name": "TCL 43P635 43\" 4K LED",
+     "storage": "",
+     "option": "43\"",
+     "spec": "4K HDR · Google TV",
+     "price": 40800,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-43p635.png",
+     "imageAlt": "TCL 43P635 LED TV",
+     "sortOrder": 24
+    }
+   ]
+  },
+  {
+   "name": "TCL 32S5400 32\" HD",
+   "brand": "TCL",
+   "category": "tvs-home-entertainment",
+   "merchant": "TCL Official Store",
+   "group": "tv",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 25,
+   "variants": [
+    {
+     "id": 28,
+     "slug": "tcl-32s5400",
+     "sku": "TCL-32S5400",
+     "name": "TCL 32S5400 32\" HD",
+     "storage": "",
+     "option": "32\"",
+     "spec": "HD · Android TV",
+     "price": 22200,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/tcl-32s5400.png",
+     "imageAlt": "TCL 32S5400 HD TV",
+     "sortOrder": 25
+    }
+   ]
+  },
+  {
+   "name": "Sony HT-S40R 5.1ch Soundbar",
+   "brand": "Sony",
+   "category": "tvs-home-entertainment",
+   "merchant": "Sony Official Store",
+   "group": "audio",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 26,
+   "variants": [
+    {
+     "id": 14,
+     "slug": "sony-ht-s40r",
+     "sku": "SONY-HT-S40R",
+     "name": "Sony HT-S40R 5.1ch Soundbar",
+     "storage": "",
+     "option": "",
+     "spec": "5.1ch · Dolby Digital",
+     "price": 48000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/sony-ht-s40r.png",
+     "imageAlt": "Sony HT-S40R soundbar",
+     "sortOrder": 26
+    }
+   ]
+  },
+  {
+   "name": "Sony HT-S700RF 5.1ch Home Theatre",
+   "brand": "Sony",
+   "category": "tvs-home-entertainment",
+   "merchant": "Sony Official Store",
+   "group": "audio",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 27,
+   "variants": [
+    {
+     "id": 29,
+     "slug": "sony-ht-s700rf",
+     "sku": "SONY-HT-S700RF",
+     "name": "Sony HT-S700RF 5.1ch Home Theatre",
+     "storage": "",
+     "option": "",
+     "spec": "5.1ch · Tall-boy speakers",
+     "price": 74400,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/sony-ht-s700rf.png",
+     "imageAlt": "Sony HT-S700RF home theatre system",
+     "sortOrder": 27
+    }
+   ]
+  },
+  {
+   "name": "Sony HT-S500RF 5.1ch Soundbar",
+   "brand": "Sony",
+   "category": "tvs-home-entertainment",
+   "merchant": "Sony Official Store",
+   "group": "audio",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 28,
+   "variants": [
+    {
+     "id": 30,
+     "slug": "sony-ht-s500rf",
+     "sku": "SONY-HT-S500RF",
+     "name": "Sony HT-S500RF 5.1ch Soundbar",
+     "storage": "",
+     "option": "",
+     "spec": "5.1ch · Bluetooth",
+     "price": 54000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/sony-ht-s500rf.png",
+     "imageAlt": "Sony HT-S500RF soundbar system",
+     "sortOrder": 28
+    }
+   ]
+  },
+  {
+   "name": "Sony HT-S20R 5.1ch Soundbar",
+   "brand": "Sony",
+   "category": "tvs-home-entertainment",
+   "merchant": "Sony Official Store",
+   "group": "audio",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 29,
+   "variants": [
+    {
+     "id": 31,
+     "slug": "sony-ht-s20r",
+     "sku": "SONY-HT-S20R",
+     "name": "Sony HT-S20R 5.1ch Soundbar",
+     "storage": "",
+     "option": "",
+     "spec": "5.1ch · Dolby Digital",
+     "price": 33000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/sony-ht-s20r.png",
+     "imageAlt": "Sony HT-S20R soundbar with subwoofer and rear speakers",
+     "sortOrder": 29
+    }
+   ]
+  },
+  {
+   "name": "Apple AirPods Pro (2nd generation)",
+   "brand": "Apple",
+   "category": "accessories-gadgets",
+   "merchant": "Apple Official Store",
+   "group": "audio",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 30,
+   "variants": [
+    {
+     "id": 32,
+     "slug": "airpods-pro-2",
+     "sku": "AIRPODS-PRO-2",
+     "name": "Apple AirPods Pro (2nd generation)",
+     "storage": "",
+     "option": "",
+     "spec": "Noise cancelling earbuds",
+     "price": 38000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/airpods-pro-2.png",
+     "imageAlt": "Apple AirPods Pro 2nd generation",
+     "sortOrder": 30
+    }
+   ]
+  },
+  {
+   "name": "Apple Pencil (2nd generation)",
+   "brand": "Apple",
+   "category": "accessories-gadgets",
+   "merchant": "Apple Official Store",
+   "group": "stylus",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 31,
+   "variants": [
+    {
+     "id": 33,
+     "slug": "apple-pencil-2",
+     "sku": "APPLE-PENCIL-2",
+     "name": "Apple Pencil (2nd generation)",
+     "storage": "",
+     "option": "",
+     "spec": "Magnetic pairing & charging",
+     "price": 26400,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/apple-pencil-2.png",
+     "imageAlt": "Apple Pencil 2nd generation",
+     "sortOrder": 31
+    }
+   ]
+  },
+  {
+   "name": "Apple Pencil (1st generation)",
+   "brand": "Apple",
+   "category": "accessories-gadgets",
+   "merchant": "Apple Official Store",
+   "group": "stylus",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 32,
+   "variants": [
+    {
+     "id": 34,
+     "slug": "apple-pencil-1",
+     "sku": "APPLE-PENCIL-1",
+     "name": "Apple Pencil (1st generation)",
+     "storage": "",
+     "option": "",
+     "spec": "Pressure-sensitive stylus",
+     "price": 24000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/apple-pencil-1.png",
+     "imageAlt": "Apple Pencil 1st generation",
+     "sortOrder": 32
+    }
+   ]
+  },
+  {
+   "name": "Lenovo USB-C to HDMI Plus Power Adapter",
+   "brand": "Lenovo",
+   "category": "accessories-gadgets",
+   "merchant": "Lenovo Official Store",
+   "group": "computer",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 33,
+   "variants": [
+    {
+     "id": 35,
+     "slug": "lenovo-usb-c-hdmi-adapter",
+     "sku": "LENOVO-USB-C-HDMI-ADAPTER",
+     "name": "Lenovo USB-C to HDMI Plus Power Adapter",
+     "storage": "",
+     "option": "",
+     "spec": "HDMI out · USB-C charging",
+     "price": 7440,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/lenovo-usbc-hdmi-adapter.png",
+     "imageAlt": "Lenovo USB-C to HDMI adapter",
+     "sortOrder": 33
+    }
+   ]
+  },
+  {
+   "name": "Lenovo 15.6\" Casual Backpack B210",
+   "brand": "Lenovo",
+   "category": "accessories-gadgets",
+   "merchant": "Lenovo Official Store",
+   "group": "computer",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 34,
+   "variants": [
+    {
+     "id": 36,
+     "slug": "lenovo-b210-backpack",
+     "sku": "LENOVO-B210-BACKPACK",
+     "name": "Lenovo 15.6\" Casual Backpack B210",
+     "storage": "",
+     "option": "",
+     "spec": "Fits laptops up to 15.6\"",
+     "price": 3000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/lenovo-b210-backpack.png",
+     "imageAlt": "Lenovo B210 laptop backpack",
+     "sortOrder": 34
+    }
+   ]
+  },
+  {
+   "name": "Lenovo 300 Wireless Compact Mouse",
+   "brand": "Lenovo",
+   "category": "accessories-gadgets",
+   "merchant": "Lenovo Official Store",
+   "group": "computer",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 35,
+   "variants": [
+    {
+     "id": 37,
+     "slug": "lenovo-300-wireless-mouse",
+     "sku": "LENOVO-300-WIRELESS-MOUSE",
+     "name": "Lenovo 300 Wireless Compact Mouse",
+     "storage": "",
+     "option": "",
+     "spec": "2.4GHz wireless · USB receiver",
+     "price": 2300,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/lenovo-300-mouse.png",
+     "imageAlt": "Lenovo 300 wireless mouse with USB receiver",
+     "sortOrder": 35
+    }
+   ]
+  },
+  {
+   "name": "Lenovo ThinkPad E14 Gen 5",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "business",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": true,
+   "related": [],
+   "sortOrder": 36,
+   "variants": [
+    {
+     "id": 15,
+     "slug": "thinkpad-e14-gen5",
+     "sku": "THINKPAD-E14-GEN5",
+     "name": "Lenovo ThinkPad E14 Gen 5",
+     "storage": "",
+     "option": "14\"",
+     "spec": "14\" · Intel Core",
+     "price": 130000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/thinkpad-e14-gen5.png",
+     "imageAlt": "Lenovo ThinkPad E14 Gen 5",
+     "sortOrder": 36
+    }
+   ]
+  },
+  {
+   "name": "Lenovo ThinkPad T14s Gen 4",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "business",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 37,
+   "variants": [
+    {
+     "id": 38,
+     "slug": "thinkpad-t14s-gen4",
+     "sku": "THINKPAD-T14S-GEN4",
+     "name": "Lenovo ThinkPad T14s Gen 4",
+     "storage": "",
+     "option": "14\"",
+     "spec": "14\" · Thin & light",
+     "price": 220000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/thinkpad-t14s.png",
+     "imageAlt": "Lenovo ThinkPad T14s",
+     "sortOrder": 37
+    }
+   ]
+  },
+  {
+   "name": "Lenovo ThinkPad X1 Carbon Gen 10",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "business",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 38,
+   "variants": [
+    {
+     "id": 39,
+     "slug": "thinkpad-x1-carbon-gen10",
+     "sku": "THINKPAD-X1-CARBON-GEN10",
+     "name": "Lenovo ThinkPad X1 Carbon Gen 10",
+     "storage": "",
+     "option": "14\"",
+     "spec": "14\" · Intel Core · Ultralight",
+     "price": 288000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/thinkpad-x1-carbon-g10.png",
+     "imageAlt": "Lenovo ThinkPad X1 Carbon Gen 10",
+     "sortOrder": 38
+    }
+   ]
+  },
+  {
+   "name": "Lenovo ThinkPad X13 Gen 2",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "business",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 39,
+   "variants": [
+    {
+     "id": 40,
+     "slug": "thinkpad-x13-gen2",
+     "sku": "THINKPAD-X13-GEN2",
+     "name": "Lenovo ThinkPad X13 Gen 2",
+     "storage": "",
+     "option": "13.3\"",
+     "spec": "13.3\" · Compact business",
+     "price": 122000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/thinkpad-x13-g2.png",
+     "imageAlt": "Lenovo ThinkPad X13 Gen 2",
+     "sortOrder": 39
+    }
+   ]
+  },
+  {
+   "name": "Lenovo ThinkBook 13s G2",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "everyday",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 40,
+   "variants": [
+    {
+     "id": 41,
+     "slug": "thinkbook-13s-g2",
+     "sku": "THINKBOOK-13S-G2",
+     "name": "Lenovo ThinkBook 13s G2",
+     "storage": "",
+     "option": "13.3\"",
+     "spec": "13.3\" · Aluminium",
+     "price": 90000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/thinkbook-13s-g2.png",
+     "imageAlt": "Lenovo ThinkBook 13s G2",
+     "sortOrder": 40
+    }
+   ]
+  },
+  {
+   "name": "Lenovo IdeaPad 3",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "everyday",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 41,
+   "variants": [
+    {
+     "id": 42,
+     "slug": "ideapad-3",
+     "sku": "IDEAPAD-3",
+     "name": "Lenovo IdeaPad 3",
+     "storage": "",
+     "option": "",
+     "spec": "Everyday laptop",
+     "price": 75000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/ideapad-3.png",
+     "imageAlt": "Lenovo IdeaPad 3",
+     "sortOrder": 41
+    }
+   ]
+  },
+  {
+   "name": "Lenovo Legion 5 Pro 16IAH7H",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "gaming",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 42,
+   "variants": [
+    {
+     "id": 43,
+     "slug": "legion-5-pro-16iah7h",
+     "sku": "LEGION-5-PRO-16IAH7H",
+     "name": "Lenovo Legion 5 Pro 16IAH7H",
+     "storage": "",
+     "option": "16\"",
+     "spec": "16\" · Gaming",
+     "price": 276000,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/legion-5-pro.png",
+     "imageAlt": "Lenovo Legion 5 Pro gaming laptop",
+     "sortOrder": 42
+    }
+   ]
+  },
+  {
+   "name": "Lenovo Legion 5 Pro RTX 4060",
+   "brand": "Lenovo",
+   "category": "laptops-computers",
+   "merchant": "Lenovo Official Store",
+   "group": "gaming",
+   "specs": [],
+   "inTheBox": [],
+   "watermark": "",
+   "colours": [],
+   "status": "active",
+   "bestSeller": false,
+   "related": [],
+   "sortOrder": 43,
+   "variants": [
+    {
+     "id": 44,
+     "slug": "legion-5-pro-rtx-4060",
+     "sku": "LEGION-5-PRO-RTX-4060",
+     "name": "Lenovo Legion 5 Pro RTX 4060",
+     "storage": "",
+     "option": "16\"",
+     "spec": "16\" · NVIDIA RTX 4060",
+     "price": 290400,
+     "compareAtPrice": null,
+     "stock": 10,
+     "image": "products/legion-5-pro.png",
+     "imageAlt": "Lenovo Legion 5 Pro gaming laptop",
+     "sortOrder": 43
+    }
+   ]
+  }
+ ]
+}

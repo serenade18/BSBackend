@@ -19,6 +19,7 @@ python -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
 cd backend
 cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH_COOKIE_SECURE=false
 ../.venv/bin/python manage.py migrate
+../.venv/bin/python manage.py seed_catalog   # stores, categories and the 44 products with images
 ../.venv/bin/python manage.py runserver
 ```
 
@@ -37,3 +38,4 @@ cd backend
 - `accounts`: users, sign-in with JWT cookies, profile, passwords, saved addresses
 - `accounts` (admin): separate staff accounts for `/admin`; sign-up needs `ADMIN_SIGNUP_CODE`
 - `merchants`: official brand stores, managed from `/admin` (`/api/admin/merchants/`)
+- `catalog`: categories and products (`/api/categories/`, `/api/products/`), cached 5 minutes; `seed_catalog` loads them
