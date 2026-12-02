@@ -38,4 +38,5 @@ cd backend
 - `accounts`: users, sign-in with JWT cookies, profile, passwords, saved addresses
 - `accounts` (admin): separate staff accounts for `/admin`; sign-up needs `ADMIN_SIGNUP_CODE`
 - `merchants`: official brand stores, managed from `/admin` (`/api/admin/merchants/`)
+- `delivery`: delivery rates and fee quotes (`/api/settings/delivery/`, `/api/delivery/quote/`), rates edited in `/admin`
 - `catalog`: categories and products (`/api/categories/`, `/api/products/`), cached 5 minutes; `seed_catalog` loads them

@@ -42,6 +42,8 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   (`access`/`refresh` for the store, `admin_access`/`admin_refresh` for `/admin`) and every token carries a
   `kind` claim, so one session never works for the other.
 - **Merchants are managed from `/admin`** through `/api/admin/merchants/` (list, add, edit, logo, pause/approve).
+- **Delivery rates are managed from `/admin`** through `GET/PUT /api/admin/settings/delivery/`, built with the
+  delivery app (not adminapi), since there is no Django admin to fall back on.
 
 ---
 

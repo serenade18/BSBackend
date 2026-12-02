@@ -13,6 +13,7 @@ extend-exclude = ["*/migrations/*"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "RUF"]
 ignore = ["RUF012"]
+allowed-confusables = ["–"]  # en dash in buyer-facing text ("1–2 business days"), as in the frontend
 
 [tool.ruff.lint.per-file-ignores]
 "*/tests/*" = ["S101", "S105", "S106"]
