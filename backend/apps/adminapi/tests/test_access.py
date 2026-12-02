@@ -13,6 +13,9 @@ ENDPOINTS = [
     ("get", "/api/admin/products/galaxy-s25-ultra-256/"),
     ("patch", "/api/admin/products/galaxy-s25-ultra-256/"),
     ("get", "/api/admin/customers/"),
+    ("get", "/api/admin/reports/"),
+    ("get", "/api/admin/catalog-summary/"),
+    ("get", "/api/admin/payments/"),
 ]
 
 

@@ -9,4 +9,7 @@ urlpatterns = [
     path("admin/products/", views.AdminProductListView.as_view(), name="admin-products"),
     path("admin/products/<slug:slug>/", views.AdminProductDetailView.as_view(), name="admin-product"),
     path("admin/customers/", views.AdminCustomerListView.as_view(), name="admin-customers"),
+    path("admin/reports/", views.AdminReportView.as_view(), name="admin-reports"),
+    path("admin/catalog-summary/", views.AdminCatalogSummaryView.as_view(), name="admin-catalog-summary"),
+    path("admin/payments/", views.AdminPaymentListView.as_view(), name="admin-payments"),
 ]

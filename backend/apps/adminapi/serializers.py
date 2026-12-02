@@ -146,3 +146,22 @@ class CustomerSerializer(serializers.Serializer):
     orders = serializers.IntegerField()
     spend = serializers.IntegerField()
     last_order = serializers.DateTimeField(allow_null=True)
+
+
+class AdminPaymentSerializer(serializers.Serializer):
+    reference = serializers.CharField()
+    order_number = serializers.CharField(source="order.number")
+    customer = serializers.CharField(source="order.name")
+    provider = serializers.CharField()
+    method = serializers.CharField()
+    amount = serializers.IntegerField()
+    status = serializers.CharField()
+    phone = serializers.SerializerMethodField()
+    receipt = serializers.CharField()
+    failure_reason = serializers.CharField()
+    refund_due = serializers.BooleanField(source="order.refund_due")
+    created_at = serializers.DateTimeField()
+    completed_at = serializers.DateTimeField(allow_null=True)
+
+    def get_phone(self, obj) -> str | None:
+        return mask(obj.phone) or None

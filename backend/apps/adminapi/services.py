@@ -292,6 +292,101 @@ def update_product(variant: ProductVariant, edit: ProductEdit) -> ProductVariant
     return variant
 
 
+# ---- Reports, catalogue summary, payments -----------------------------------------------------------
+
+
+def _split(items: QuerySet[OrderItem], key: str, name: str) -> list[dict]:
+    """Item-level: an order with two stores counts once for each, with only its own items' value."""
+    rows = (
+        items.values(*dict.fromkeys([key, name]))
+        .annotate(orders=Count("order_id", distinct=True), units=Sum("qty"), revenue=Sum(F("price") * F("qty")))
+        .order_by("-revenue", name)
+    )
+    return [{"key": str(r[key]), "name": r[name], "orders": r["orders"], "units": r["units"], "revenue": r["revenue"]}
+            for r in rows]  # fmt: skip
+
+
+def report(period: str = "month", now=None) -> dict:
+    """GET /api/admin/reports/?period=today|week|month|all (paid, non-cancelled orders)."""
+    period = period if period in PERIODS else "month"
+    qs = _in_period(paid_orders(), period, now)
+    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"))
+    items = OrderItem.objects.filter(order__in=qs)
+
+    counties = {}
+    for row in qs.values("delivery_method", "county").annotate(orders=Count("id"), revenue=Sum("total")):
+        name = "Pickup" if row["delivery_method"] == Order.DeliveryMethod.PICKUP else row["county"] or "-"
+        entry = counties.setdefault(name, {"key": name, "name": name, "orders": 0, "revenue": 0})
+        entry["orders"] += row["orders"]
+        entry["revenue"] += row["revenue"]
+    methods = {"mpesa": "M-Pesa (SasaPay)", "card": "Card (Paystack)"}
+    by_method = [
+        {"key": r["payment_method"], "name": methods.get(r["payment_method"], r["payment_method"]),
+         "orders": r["orders"], "revenue": r["revenue"]}
+        for r in qs.values("payment_method").annotate(orders=Count("id"), revenue=Sum("total")).order_by("-revenue")
+    ]  # fmt: skip
+    return {
+        "period": period,
+        "revenue": totals["revenue"] or 0,
+        "orders": totals["orders"],
+        "by_category": _split(items, "variant__product__category__slug", "variant__product__category__name"),
+        "by_brand": _split(items, "variant__product__brand", "variant__product__brand"),
+        "by_merchant": _split(items, "merchant__slug", "merchant__name"),
+        "by_county": sorted(counties.values(), key=lambda r: (-r["revenue"], r["name"])),
+        "by_payment_method": by_method,
+    }
+
+
+def catalog_summary() -> dict:
+    """Per category and per brand: how many products (variants) and how many are live."""
+    live = Q(product__status=Product.Status.ACTIVE, listed=True)
+    categories = {
+        c.slug: {"slug": c.slug, "name": c.name, "products": 0, "live": 0}
+        for c in Category.objects.order_by("sort_order", "id")
+    }
+    for row in ProductVariant.objects.values("product__category__slug").annotate(
+        n=Count("id"), live=Count("id", filter=live)
+    ):
+        categories[row["product__category__slug"]].update(products=row["n"], live=row["live"])
+    brands: dict[str, dict] = {}
+    rows = ProductVariant.objects.values("product__brand", "product__merchant__name").annotate(
+        n=Count("id"), live=Count("id", filter=live)
+    )
+    for row in rows.order_by("product__brand", "product__merchant__name"):
+        b = brands.setdefault(
+            row["product__brand"], {"name": row["product__brand"], "merchants": [], "products": 0, "live": 0}
+        )
+        b["merchants"].append(row["product__merchant__name"])
+        b["products"] += row["n"]
+        b["live"] += row["live"]
+    return {"categories": list(categories.values()), "brands": sorted(brands.values(), key=lambda b: b["name"])}
+
+
+def admin_payments(provider: str = "", status: str = "", q: str = ""):
+    """Every payment attempt, newest first, and the totals cards."""
+    from apps.payments.models import Payment
+
+    qs = Payment.objects.select_related("order")
+    if provider in Payment.Provider.values:
+        qs = qs.filter(provider=provider)
+    if status in Payment.Status.values:
+        qs = qs.filter(status=status)
+    q = (q or "").strip()
+    if q:
+        qs = qs.filter(Q(reference__icontains=q) | Q(order__number__icontains=q) | Q(receipt__icontains=q)
+                       | Q(order__name__icontains=q))  # fmt: skip
+    succeeded = Payment.objects.filter(status=Payment.Status.SUCCEEDED)
+    totals = {
+        p: succeeded.filter(provider=p).aggregate(amount=Sum("amount"), count=Count("id"))
+        for p in Payment.Provider.values
+    }
+    refunds = Order.objects.filter(refund_due=True).aggregate(amount=Sum("total"), count=Count("id"))
+    return qs.order_by("-created_at", "-id"), {
+        **{p: {"amount": t["amount"] or 0, "count": t["count"]} for p, t in totals.items()},
+        "refunds_due": {"amount": refunds["amount"] or 0, "count": refunds["count"]},
+    }
+
+
 # ---- Merchants ---------------------------------------------------------------------------------
 
 

@@ -10,6 +10,7 @@ from apps.core.pagination import Standard
 from . import services
 from .serializers import (
     AdminOrderSerializer,
+    AdminPaymentSerializer,
     AdminProductSerializer,
     CustomerSerializer,
     OrderStatusSerializer,
@@ -118,4 +119,42 @@ class AdminCustomerListView(AdminAPIView):
         page = paginator.paginate_queryset(rows, request, view=self)
         response = paginator.get_paginated_response(CustomerSerializer(page, many=True).data)
         response.data["registered"] = sum(1 for c in rows if c.registered)
+        return response
+
+
+PERIOD = OpenApiParameter("period", OpenApiTypes.STR, enum=list(services.PERIODS))
+
+
+@extend_schema(tags=["admin"])
+class AdminReportView(AdminAPIView):
+    """Paid, non-cancelled orders in the period, split by category, brand and store (their own items' value)
+    and by county and payment method (whole orders)."""
+
+    @extend_schema(parameters=[PERIOD], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        return Response(services.report(request.query_params.get("period", "month")))
+
+
+@extend_schema(tags=["admin"])
+class AdminCatalogSummaryView(AdminAPIView):
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        return Response(services.catalog_summary())
+
+
+@extend_schema(tags=["admin"])
+class AdminPaymentListView(AdminAPIView):
+    @extend_schema(
+        parameters=[OpenApiParameter("provider", OpenApiTypes.STR, enum=["sasapay", "paystack"]),
+                    OpenApiParameter("status", OpenApiTypes.STR, enum=["pending", "succeeded", "failed", "cancelled"]),
+                    Q, PAGE],
+        responses={200: AdminPaymentSerializer(many=True)},
+    )  # fmt: skip
+    def get(self, request):
+        p = request.query_params
+        qs, totals = services.admin_payments(p.get("provider", ""), p.get("status", ""), p.get("q", ""))
+        paginator = Standard()
+        page = paginator.paginate_queryset(qs, request, view=self)
+        response = paginator.get_paginated_response(AdminPaymentSerializer(page, many=True).data)
+        response.data["totals"] = totals
         return response
