@@ -1,10 +1,21 @@
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import status
 from rest_framework.response import Response
 
 from apps.accounts.admin_api import AdminAPIView
+from apps.catalog import staff
 from apps.catalog.models import ProductVariant
+from apps.catalog.staff_serializers import (
+    AdminProductDetailSerializer,
+    ProductCreateSerializer,
+    ProductDetailsSerializer,
+    SizeCreateSerializer,
+)
 from apps.core.pagination import Standard
 
 from . import services
@@ -86,6 +97,30 @@ class AdminProductListView(AdminAPIView):
             AdminProductSerializer(page, many=True, context={"request": request}).data
         )
 
+    @extend_schema(request=ProductCreateSerializer, responses={201: AdminProductDetailSerializer, 400: FIELD_ERRORS})
+    def post(self, request):
+        """A new product and its first size (multipart for the photo)."""
+        data = ProductCreateSerializer(data=_form(request))
+        data.is_valid(raise_exception=True)
+        variant = staff.create_product(**data.validated_data)
+        return Response(_detail(request, variant.slug), status=status.HTTP_201_CREATED)
+
+
+def _form(request):
+    """Multipart sends "" for a cleared original price; JSON sends null. Treat both as null."""
+    data = request.data
+    if hasattr(data, "getlist") and data.get("compareAtPrice", data.get("compare_at_price")) == "":
+        data = data.copy()
+        for key in ("compareAtPrice", "compare_at_price"):
+            if key in data:
+                data[key] = None
+    return data
+
+
+def _detail(request, slug):
+    variant = ProductVariant.objects.select_related("product__category", "product__merchant").get(slug=slug)
+    return AdminProductDetailSerializer(variant, context={"request": request}).data
+
 
 @extend_schema(tags=["admin products"])
 class AdminProductDetailView(AdminAPIView):
@@ -97,17 +132,46 @@ class AdminProductDetailView(AdminAPIView):
             raise Http404
         return variant
 
-    @extend_schema(responses={200: AdminProductSerializer})
+    @extend_schema(responses={200: AdminProductDetailSerializer})
     def get(self, request, slug):
-        return Response(AdminProductSerializer(self._variant(slug), context={"request": request}).data)
+        return Response(_detail(request, self._variant(slug).slug))
 
-    @extend_schema(request=ProductEditSerializer, responses={200: AdminProductSerializer, 400: FIELD_ERRORS})
+    @extend_schema(request=ProductDetailsSerializer, responses={200: AdminProductDetailSerializer, 400: FIELD_ERRORS})
     def patch(self, request, slug):
+        """Any field of the basic edit (name, spec, price, compareAtPrice, stock, status) or of the full form.
+        Family fields (brand, category, store, specs, …) and status apply to every size of the product."""
         variant = self._variant(slug)
-        data = ProductEditSerializer(data=request.data, partial=True)
+        form = _form(request)
+        basic = ProductEditSerializer(data=form, partial=True)
+        details = ProductDetailsSerializer(data=form, partial=True)
+        basic_ok, details_ok = basic.is_valid(), details.is_valid()
+        if not (basic_ok and details_ok):
+            raise ValidationError({**details.errors, **basic.errors})
+        with transaction.atomic():
+            if basic.validated_data:
+                services.update_product(variant, basic.to_edit())
+            if details.validated_data:
+                variant = staff.update_details(variant, **details.validated_data)
+        variant.refresh_from_db()
+        return Response(_detail(request, variant.slug))
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, slug):
+        """Delete this size (the last size deletes the product). Refused once it has been ordered."""
+        staff.delete_size(self._variant(slug))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductSizeView(AdminAPIView):
+    @extend_schema(request=SizeCreateSerializer, responses={201: AdminProductDetailSerializer, 400: FIELD_ERRORS})
+    def post(self, request, slug):
+        """Another size of this product (e.g. 512GB next to 256GB)."""
+        variant = get_object_or_404(ProductVariant, slug=slug)
+        data = SizeCreateSerializer(data=_form(request))
         data.is_valid(raise_exception=True)
-        services.update_product(variant, data.to_edit())
-        return Response(AdminProductSerializer(self._variant(slug), context={"request": request}).data)
+        new = staff.add_size(variant, **data.validated_data)
+        return Response(_detail(request, new.slug), status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["admin"])

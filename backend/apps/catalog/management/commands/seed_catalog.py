@@ -16,6 +16,7 @@ from django.core.management.color import no_style
 from django.db import connection, transaction
 
 from apps.catalog.models import Category, CategoryGroup, CategoryHeroImage, Product, ProductColour, ProductVariant
+from apps.catalog.staff import ensure_brand
 from apps.merchants.models import Merchant
 
 FIXTURES = Path(settings.BASE_DIR) / "fixtures"
@@ -39,6 +40,8 @@ class Command(BaseCommand):
                 product.related.clear()
                 for slug in spec["related"]:  # one at a time: the hand-picked order is kept
                     product.related.add(ProductVariant.objects.get(slug=slug))
+            for brand in sorted({m.brand for m in merchants.values()} | {p["brand"] for p in data["products"]}):
+                ensure_brand(brand)
             self._reset_sequences()
         self.stdout.write(
             self.style.SUCCESS(

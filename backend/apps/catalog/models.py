@@ -14,6 +14,29 @@ from apps.merchants.models import Merchant
 DEFAULT_WARRANTY = "1-year manufacturer warranty"
 
 
+class Brand(TimeStamped):
+    """A brand sold on Bigstore ("Samsung"). Products and stores keep the brand's name as text (the API's
+    product JSON has `brand: "Samsung"`); renaming a brand here renames it on its products and stores too."""
+
+    name = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=80, unique=True, help_text="The brand's id in /admin; stays when renamed")
+    logo = UploadedImageField(
+        upload_to="catalog/brands/", width_field="logo_width", height_field="logo_height", blank=True, null=True
+    )
+    logo_width = models.PositiveIntegerField(null=True, editable=False)
+    logo_height = models.PositiveIntegerField(null=True, editable=False)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        reencode_if_new(self.logo)
+        super().save(*args, **kwargs)
+
+
 class Category(TimeStamped):
     slug = models.SlugField(max_length=80, unique=True)
     name = models.CharField(max_length=80, help_text='"Smartphones"')

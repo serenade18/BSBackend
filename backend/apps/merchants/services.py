@@ -15,9 +15,12 @@ def _check_name(name: str, exclude: Merchant | None = None) -> None:
 
 
 def _save(merchant: Merchant) -> Merchant:
+    from apps.catalog.staff import ensure_brand  # the catalogue imports merchants, so import here
+
     try:
         with transaction.atomic():
             merchant.save()
+            ensure_brand(merchant.brand)  # a store's brand is always in the brand list
     except IntegrityError:
         raise ValidationError({"name": [NAME_TAKEN]}) from None  # a store with this name was added just now
     return merchant
