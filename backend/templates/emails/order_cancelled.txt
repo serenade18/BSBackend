@@ -1,0 +1,11 @@
+{% load humanize %}{% autoescape off %}Your order has been cancelled
+
+Order {{ order.number }} has been cancelled.
+{% if order.refund_due %}We'll refund the KES {{ order.total|intcomma }} you paid{% if receipt %} (M-Pesa receipt {{ receipt }}){% endif %}, and let you know when it's done.{% else %}You haven't been charged.{% endif %}
+
+{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}
+{% endfor %}
+Continue shopping: {{ frontend_url }}
+
+Questions? Reply to this email or write to {{ support_email }}.
+{% endautoescape %}

@@ -1,0 +1,20 @@
+{% load humanize %}{% autoescape off %}Thank you, {{ order.name }}
+
+We've received your payment for order {{ order.number }}. The store is getting it ready, and we'll text you when it's on its way.
+
+{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }} ({{ item.merchant.name }})
+{% endfor %}
+Subtotal: KES {{ order.subtotal|intcomma }}{% if order.savings %}
+You saved: KES {{ order.savings|intcomma }}{% endif %}
+{% if pickup %}Pickup{% else %}Delivery{% endif %}: {% if order.delivery_fee %}KES {{ order.delivery_fee|intcomma }}{% else %}Free{% endif %}
+Total paid: KES {{ order.total|intcomma }}
+{{ paid_with }}
+
+{% if pickup %}Pickup: collect from the store with your order number and ID. Ready in {{ order.delivery_eta }}.{% else %}Delivery to: {{ order.name }}, {{ order.phone }}
+{{ order.address }}, {{ order.town }}, {{ order.county }}
+Arrives in {{ order.delivery_eta }}.{% endif %}
+
+View your order: {{ link }}
+
+Questions? Reply to this email or write to {{ support_email }}.
+{% endautoescape %}

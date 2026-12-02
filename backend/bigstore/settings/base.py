@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",  # intcomma in the email templates
     # third party
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
@@ -37,6 +38,7 @@ INSTALLED_APPS = [
     "apps.cart",
     "apps.orders",
     "apps.payments",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -206,6 +208,8 @@ CELERY_BROKER_URL = REDIS_URL or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ACKS_LATE = True
+# No Redis (e.g. staging): there's no broker or worker, so tasks (SMS, email) run in the web process
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
 CELERY_BEAT_SCHEDULE = {
     "payments-sasapay-sweep": {"task": "apps.payments.tasks.sweep_sasapay_task", "schedule": 60.0},
     "payments-paystack-sweep": {"task": "apps.payments.tasks.sweep_paystack_task", "schedule": 300.0},
@@ -221,6 +225,19 @@ SASAPAY_MERCHANT_CODE = env("SASAPAY_MERCHANT_CODE", default="")
 SASAPAY_MPESA_NETWORK_CODE = env("SASAPAY_MPESA_NETWORK_CODE", default="63902")
 SASAPAY_CALLBACK_TOKEN = env("SASAPAY_CALLBACK_TOKEN", default="")
 PAYSTACK_SECRET_KEY = env("PAYSTACK_SECRET_KEY", default="")
+
+# ---- Notifications ---------------------------------------------------------------------------
+
+SMS_BACKEND = env("SMS_BACKEND", default="console")  # console | onfon
+ONFON_BASE_URL = env("ONFON_BASE_URL", default="https://api.onfonmedia.co.ke/v1/sms")
+ONFON_API_KEY = env("ONFON_API_KEY", default="")
+ONFON_CLIENT_ID = env("ONFON_CLIENT_ID", default="")
+ONFON_SENDER_ID = env("ONFON_SENDER_ID", default="")
+ONFON_ACCESS_KEY = env("ONFON_ACCESS_KEY", default="")  # only if the Onfon account needs the AccessKey header
+EMAIL_BACKEND_NAME = env("EMAIL_BACKEND_NAME", default="console")  # console | resend
+RESEND_API_KEY = env("RESEND_API_KEY", default="")
+RESEND_FROM = env("RESEND_FROM", default="Bigstore <orders@bigstore.co.ke>")
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@bigstore.co.ke")
 
 # ---- Logging -------------------------------------------------------------------------
 

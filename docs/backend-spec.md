@@ -45,6 +45,21 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
 - **SasaPay details are unverified.** Their developer docs couldn't be read (HTTP 403) when the payments app was
   built; endpoints, field names and result codes in `apps/payments/providers/sasapay.py` come from their public
   pages as indexed by search and a third-party SDK, and must be checked with SasaPay before `PAYMENTS_BACKEND=live`.
+- **Notifications go out from one place:** `orders.services.transition()` calls
+  `notifications.services.order_status_changed()` after every status change commits (payments no longer calls it).
+  Merchants hear about cancellations only if the order had been paid, and stores without a contact phone or email
+  are skipped. Every message has a unique key in `NotificationLog`, so it's never queued twice; the same key is
+  Resend's idempotency key.
+- **Order links in SMS and email** are `{FRONTEND_URL}/checkout/confirmation?order=…&k=…`, where `k` is an HMAC of the
+  order number (`orders.services.order_key`). `GET /api/orders/{number}/` and `POST …/pay/` accept `?k=` as well as the
+  owner's session or the guest's `?email=`, so the "pay again" link works on any phone without putting an email in
+  a link.
+- **Without Redis, Celery tasks run in the web process** (`CELERY_TASK_ALWAYS_EAGER` defaults to on when `REDIS_URL`
+  is empty), so staging sends SMS and email without a worker.
+- **Onfon details are from their docs page** (read during the build): `ErrorCode` comes back as `0` in their example and
+  `"000"` in their table, so codes are compared as 3-digit strings; `006`, `033` and `034` are retried, any other code
+  is treated as a setup problem and not retried. The docs also list a `…/v1/sms/:6005/api/v2/SendBulkSMS` form of the
+  URL; `ONFON_BASE_URL` can be changed if Onfon confirms that one.
 - **Delivery rates are managed from `/admin`** through `GET/PUT /api/admin/settings/delivery/`, built with the
   delivery app (not adminapi), since there is no Django admin to fall back on.
 

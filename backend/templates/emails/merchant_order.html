@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}{% load humanize %}
+{% block title %}New order {{ order.number }}{% endblock %}
+{% block preheader %}{{ units }} item{{ units|pluralize }}, KES {{ items_total|intcomma }}. Paid.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:24px;">New paid order</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">Order <strong style="color:#172238;">{{ order.number }}</strong> has been paid. Here are the items from {{ merchant.name }}. Please confirm it and get it ready.</p>
+<div style="height:18px;"></div>
+{% include "emails/_items.html" %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin-top:12px;">
+  <tr><td style="font-weight:bold;">Your items</td><td align="right" style="font-weight:bold;">KES {{ items_total|intcomma }}</td></tr>
+</table>
+{% include "emails/_delivery.html" %}
+{% endblock %}

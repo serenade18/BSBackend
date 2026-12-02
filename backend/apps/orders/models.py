@@ -103,6 +103,10 @@ class OrderItem(TimeStamped):
     def __str__(self):
         return f"{self.qty} x {self.name}"
 
+    @property
+    def line_total(self) -> int:
+        return self.price * self.qty
+
 
 class OrderEvent(models.Model):
     """One status change. from_status is blank for the order being created; `by` empty = the system."""

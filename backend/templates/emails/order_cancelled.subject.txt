@@ -1,0 +1,1 @@
+Your Bigstore order {{ order.number }} has been cancelled

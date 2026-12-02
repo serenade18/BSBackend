@@ -197,9 +197,9 @@ def request_password_reset(email: str) -> None:
     if user is None:
         logger.info("Password reset asked for an email with no account")
         return
-    link = reset_link(user)
-    # The notifications app will email this link. Until then it goes to the log (development only).
-    logger.info("Password reset link for %s: %s", user.public_id, link)
+    from apps.notifications import services as notifications
+
+    notifications.password_reset(user, reset_link(user))
 
 
 def confirm_password_reset(uid: str, token: str, new_password: str) -> User:

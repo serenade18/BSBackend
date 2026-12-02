@@ -114,13 +114,17 @@ class RetryPaymentView(APIView):
         request=RetrySerializer, responses={200: OrderSerializer, 400: OpenApiResponse(description="Errors")}
     )
     def post(self, request, number):
-        order = orders.find_for_viewer(number, request.user, request.query_params.get("email"))
+        order = orders.find_for_viewer(
+            number, request.user, request.query_params.get("email"), request.query_params.get("k")
+        )
         if order is None:
             raise Http404
         data = RetrySerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.retry(order, data.validated_data["method"], data.validated_data["phone"])
-        order = orders.find_for_viewer(number, request.user, request.query_params.get("email"))
+        order = orders.find_for_viewer(
+            number, request.user, request.query_params.get("email"), request.query_params.get("k")
+        )
         return Response(OrderSerializer(order, context={"request": request}).data, status=status.HTTP_200_OK)
 
 

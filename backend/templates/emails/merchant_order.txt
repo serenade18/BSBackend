@@ -1,0 +1,15 @@
+{% load humanize %}{% autoescape off %}New paid order {{ order.number }}
+
+Order {{ order.number }} has been paid. Here are the items from {{ merchant.name }}. Please confirm it and get it ready.
+
+{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }}
+{% endfor %}
+Your items: KES {{ items_total|intcomma }}
+
+{% if pickup %}Pickup by {{ order.name }}, {{ order.phone }}. Ready in {{ order.delivery_eta }}.{% else %}Deliver to: {{ order.name }}, {{ order.phone }}
+{{ order.address }}, {{ order.town }}, {{ order.county }}{% if order.notes %}
+Note: {{ order.notes }}{% endif %}
+Promised: {{ order.delivery_eta }}{% endif %}
+
+Questions? Write to {{ support_email }}.
+{% endautoescape %}

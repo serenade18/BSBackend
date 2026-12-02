@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}{% load humanize %}
+{% block title %}Order {{ order.number }} cancelled{% endblock %}
+{% block preheader %}Order {{ order.number }} has been cancelled.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:24px;">Your order has been cancelled</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">Order <strong style="color:#172238;">{{ order.number }}</strong> has been cancelled.
+{% if order.refund_due %}We'll refund the KES {{ order.total|intcomma }} you paid{% if receipt %} (M-Pesa receipt {{ receipt }}){% endif %}, and let you know when it's done.{% else %}You haven't been charged.{% endif %}</p>
+<div style="height:18px;"></div>
+{% include "emails/_items.html" with show_merchant=True %}
+{% include "emails/_button.html" with href=frontend_url label="Continue shopping" %}
+{% endblock %}

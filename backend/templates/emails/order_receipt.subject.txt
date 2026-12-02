@@ -1,0 +1,1 @@
+Receipt for your Bigstore order {{ order.number }}

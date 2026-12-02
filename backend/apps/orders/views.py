@@ -67,15 +67,21 @@ class OrderListView(APIView):
 
 @extend_schema(tags=["orders"])
 class OrderDetailView(APIView):
-    """The owner, or a guest passing ?email= with the order's contact email. Anyone else: 404.
+    """The owner, a guest passing ?email= with the order's contact email, or ?k= from a texted or emailed link.
+    Anyone else: 404.
     The checkout page polls this every 3 seconds while the order is awaiting payment."""
 
     permission_classes = []
     throttle_classes = [GuestOrderLookupThrottle]
 
-    @extend_schema(parameters=[OpenApiParameter("email", OpenApiTypes.STR)], responses={200: OrderSerializer})
+    @extend_schema(
+        parameters=[OpenApiParameter("email", OpenApiTypes.STR), OpenApiParameter("k", OpenApiTypes.STR)],
+        responses={200: OrderSerializer},
+    )
     def get(self, request, number):
-        order = services.find_for_viewer(number, request.user, request.query_params.get("email"))
+        order = services.find_for_viewer(
+            number, request.user, request.query_params.get("email"), request.query_params.get("k")
+        )
         if order is None:
             raise Http404
         if order.status == "awaiting_payment" and order.payment_method == "card":
@@ -83,7 +89,9 @@ class OrderDetailView(APIView):
             from apps.payments.services import refresh_card_payment
 
             refresh_card_payment(order)
-            order = services.find_for_viewer(number, request.user, request.query_params.get("email"))
+            order = services.find_for_viewer(
+                number, request.user, request.query_params.get("email"), request.query_params.get("k")
+            )
         return _out(request, order)
 
 

@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}{% load humanize %}
+{% block title %}Receipt for order {{ order.number }}{% endblock %}
+{% block preheader %}We've received KES {{ order.total|intcomma }} for order {{ order.number }}.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:24px;">Thank you, {{ order.name }}</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">We've received your payment for order <strong style="color:#172238;">{{ order.number }}</strong>. The store is getting it ready, and we'll text you when it's on its way.</p>
+{% include "emails/_button.html" with href=link label="View your order" %}
+{% include "emails/_items.html" with show_merchant=True %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin-top:12px;">
+  <tr><td style="padding:3px 0;color:#475467;">Subtotal</td><td align="right">KES {{ order.subtotal|intcomma }}</td></tr>
+  {% if order.savings %}<tr><td style="padding:3px 0;color:#475467;">You saved</td><td align="right" style="color:#067647;">KES {{ order.savings|intcomma }}</td></tr>{% endif %}
+  <tr><td style="padding:3px 0;color:#475467;">{% if pickup %}Pickup{% else %}Delivery{% endif %}</td><td align="right">{% if order.delivery_fee %}KES {{ order.delivery_fee|intcomma }}{% else %}Free{% endif %}</td></tr>
+  <tr><td style="padding:8px 0 0;font-size:16px;font-weight:bold;">Total paid</td><td align="right" style="padding:8px 0 0;font-size:16px;font-weight:bold;">KES {{ order.total|intcomma }}</td></tr>
+  <tr><td colspan="2" style="padding:4px 0 0;color:#475467;">{{ paid_with }}</td></tr>
+</table>
+{% include "emails/_delivery.html" %}
+{% endblock %}

@@ -141,8 +141,7 @@ def apply_result(payment: Payment, result: StatusResult) -> Payment:
         if payment.order.status == OrderStatus.AWAITING_PAYMENT:
             orders.transition(
                 payment.order, OrderStatus.PLACED, note=f"Paid ({payment.provider} {payment.receipt})".strip()
-            )
-            transaction.on_commit(lambda: notify_paid(payment.order))
+            )  # the transition queues the buyer's receipt and the merchants' notices
         else:
             logger.error("ALERT staff: payment %s succeeded but order %s is %s", payment.reference,
                          payment.order.number, payment.order.status)  # fmt: skip
@@ -161,16 +160,6 @@ def _fail(payment: Payment, status: str, reason: str, raw: dict) -> Payment:
     if order.status == OrderStatus.AWAITING_PAYMENT:
         orders.transition(order, OrderStatus.PAYMENT_FAILED, note=payment.failure_reason)  # releases the stock
     return payment
-
-
-def notify_paid(order: Order) -> None:
-    """Buyer receipt and merchant notices (the notifications app). Until then: logged."""
-    try:
-        from apps.notifications import services as notifications  # built later
-    except ImportError:
-        logger.info("Order %s paid: notifications app not built yet", order.number)
-        return
-    notifications.order_placed(order)
 
 
 # ---- Retry --------------------------------------------------------------------------------------

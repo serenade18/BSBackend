@@ -123,6 +123,13 @@ services:
       # and a worker + beat (Redis) so payments with no callback are checked.
       - key: PAYMENTS_BACKEND
         value: fake
+      # SMS and email: "console" writes them to the api's log instead of sending. For real messages:
+      # SMS_BACKEND=onfon (ONFON_API_KEY, ONFON_CLIENT_ID, ONFON_SENDER_ID) and EMAIL_BACKEND_NAME=resend
+      # (RESEND_API_KEY, with bigstore.co.ke verified in Resend). Without Redis they're sent from the web process.
+      - key: SMS_BACKEND
+        value: console
+      - key: EMAIL_BACKEND_NAME
+        value: console
       # Optional: a managed Redis/Valkey cluster. Without it the API uses an in-memory cache.
       # - key: REDIS_URL
       #   value: ${redis.DATABASE_URL}

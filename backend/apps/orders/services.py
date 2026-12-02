@@ -9,6 +9,7 @@ Stock is reserved when the order is created, released when payment fails or the 
 before it ships, and reserved again when the buyer retries a failed payment.
 """
 
+import hmac
 import logging
 import re
 import secrets
@@ -19,6 +20,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from apps.accounts import services as accounts
 from apps.catalog import services as catalog
@@ -132,9 +134,17 @@ def transition(order: Order, to: str, by=None, note: str = "") -> Order:
 
     order.status = to
     order.save()
-    OrderEvent.objects.create(order=order, from_status=frm, to_status=to, by=by, note=note[:300])
+    event = OrderEvent.objects.create(order=order, from_status=frm, to_status=to, by=by, note=note[:300])
     logger.info("Order %s: %s -> %s", order.number, frm, to)
+    transaction.on_commit(lambda: _notify(order, frm, to, event.pk))
     return order
+
+
+def _notify(order: Order, frm: str, to: str, event_id: int) -> None:
+    """SMS and email for the change (the notifications app decides who hears about what)."""
+    from apps.notifications import services as notifications
+
+    notifications.order_status_changed(order, frm, to, event_id)
 
 
 def cancel_by_buyer(order: Order, user) -> Order:
@@ -333,14 +343,22 @@ def buyer_orders(user, status: str | None = None):
     return qs.order_by("-placed_at", "-id")
 
 
-def find_for_viewer(number: str, user=None, email: str | None = None) -> Order | None:
-    """The buyer's own order, or a guest order whose contact email matches (case doesn't matter).
-    Anyone else gets None (404): the order's existence isn't revealed."""
+def order_key(order: Order) -> str:
+    """The key in the order links we text and email (?order=…&k=…): it opens the order on any device,
+    in place of the guest's email, which never goes in a link."""
+    return salted_hmac("orders.order-link", order.number).hexdigest()[:16]
+
+
+def find_for_viewer(number: str, user=None, email: str | None = None, key: str | None = None) -> Order | None:
+    """The buyer's own order, a guest order whose contact email matches (case doesn't matter), or any
+    order with the right link key. Anyone else gets None (404): the order's existence isn't revealed."""
     order = Order.objects.filter(number=number).prefetch_related("items__merchant", "events").first()
     if order is None:
         return None
     if user is not None and user.is_authenticated and order.user_id == user.id:
         return order
     if order.user_id is None and email and order.email.lower() == email.strip().lower():
+        return order
+    if key and hmac.compare_digest(key.strip(), order_key(order)):
         return order
     return None

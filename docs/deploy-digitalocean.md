@@ -67,9 +67,14 @@ API, so the page is built without them and fills them in on the server.
 
 ## Later
 
-- **Redis:** create a Managed Caching (Valkey) cluster, add it to the app, and uncomment `REDIS_URL`.
-  Needed once background jobs (payments, SMS, email) arrive; until then the in-memory cache is fine on
-  one instance.
+- **Redis:** create a Managed Caching (Valkey) cluster, add it to the app, uncomment `REDIS_URL`, and add a
+  worker (`celery -A bigstore worker`) and Beat (`celery -A bigstore beat`). Without Redis, SMS and email are
+  sent from the web process (a little slower for the request that triggers them) and the payment sweeps
+  (M-Pesa prompts with no callback, abandoned card payments) don't run.
+- **SMS and email:** staging logs them (`SMS_BACKEND=console`, `EMAIL_BACKEND_NAME=console`): read them in
+  the api's **Runtime Logs**. For real messages set `SMS_BACKEND=onfon` with the Onfon keys and sender ID,
+  and `EMAIL_BACKEND_NAME=resend` with `RESEND_API_KEY` once `bigstore.co.ke` is verified in Resend
+  (it gives you SPF/DKIM DNS records to add).
 - **Production:** use a managed PostgreSQL cluster (`production: true`), the production domain, and
   real provider keys (SasaPay, Paystack, Resend, Onfon) as they are built.
 - **Costs:** two `apps-s-1vcpu-1gb` services, a development database and a Space. Check current prices
