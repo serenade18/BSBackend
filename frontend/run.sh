@@ -3,6 +3,7 @@
 # It serves its own static files: /_next/static/ (hashed CSS/JS, cached a year) and everything in public/.
 #   PORT      port to listen on (default 3000)
 #   HOSTNAME  address to bind (default 0.0.0.0)
+#   API_INTERNAL_URL  how this server reaches Django (default: the build's NEXT_PUBLIC_API_URL, else localhost:8000)
 set -e
 cd "$(dirname "$0")/dist"
 if [ ! -f server.js ]; then

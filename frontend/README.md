@@ -7,11 +7,13 @@ committed: build it from the frontend repo.
 
 ```sh
 cd ../bigstore-ecommerce
-NEXT_PUBLIC_API_URL=https://api.bigstore.co.ke npm run build:backend   # the API the site will call
+NEXT_PUBLIC_API_URL= npm run build:backend   # same address as the API (staging.bigstore.co.ke/api/…)
 ```
 
-- `NEXT_PUBLIC_API_URL` is baked into the build. Without it, the frontend's `.env.local` / `.env` value is used
-  (`http://localhost:8000` locally). `BUILD_INFO.json` records the build time and commit.
+- `NEXT_PUBLIC_API_URL` is the API as the browser reaches it, baked into the build. Set it empty when the site
+  and the API share one address: the browser then calls `/api/…` on the site it is on, so one build works on
+  any domain. Unset, the frontend's `.env.local` / `.env` value is used (`http://localhost:8000` locally).
+  `BUILD_INFO.json` records the build time and commit.
 - The build calls the API to pre-render the home, category and product pages, so the API should be running.
   If it isn't, those pages start empty and fill in on their first 5-minute refresh.
 - `BACKEND_FRONTEND_DIR` changes the destination (default `../BSBackend/frontend/dist`).
@@ -19,9 +21,12 @@ NEXT_PUBLIC_API_URL=https://api.bigstore.co.ke npm run build:backend   # the API
 ## Run
 
 ```sh
-frontend/run.sh                 # http://0.0.0.0:3000
+API_INTERNAL_URL=http://127.0.0.1:8000 frontend/run.sh   # http://0.0.0.0:3000
 PORT=3100 frontend/run.sh
 ```
+
+`API_INTERNAL_URL` is how the Node server reaches Django directly when it renders pages (read at start-up, so
+no rebuild to change it). Without it the server uses `NEXT_PUBLIC_API_URL`, then `http://localhost:8000`.
 
 Needs Node 18.18 or newer (built with Node 22). The server needs no `npm install`: `dist/node_modules` has
 what it uses.

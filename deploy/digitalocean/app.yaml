@@ -49,9 +49,11 @@ services:
       - key: PORT
         value: "8080"
         scope: RUN_TIME
-      - key: NEXT_PUBLIC_API_URL # baked in at build time: changing it needs a rebuild
-        value: https://staging.bigstore.co.ke
-        scope: RUN_AND_BUILD_TIME
+      # No NEXT_PUBLIC_API_URL: the browser calls /api/... on the address it is on (the ingress sends it to Django),
+      # so the same build works on any domain. Pages rendered on the server call Django directly instead:
+      - key: API_INTERNAL_URL # the api component's private address (http://api:8080), read at start-up
+        value: ${api.PRIVATE_URL}
+        scope: RUN_TIME
       - key: NEXT_PUBLIC_IMAGE_CDN_URL # where product images are served from (the Space or its CDN)
         value: https://bigstore-media.fra1.digitaloceanspaces.com
         scope: RUN_AND_BUILD_TIME
@@ -81,7 +83,7 @@ services:
         value: CHANGE_ME
         type: SECRET
       - key: DJANGO_ALLOWED_HOSTS
-        value: staging.bigstore.co.ke,${APP_DOMAIN}
+        value: staging.bigstore.co.ke,${APP_DOMAIN},api # api: the store's server calls it by its private name
       - key: DATABASE_URL
         value: ${db.DATABASE_URL}
       - key: API_BASE_URL
