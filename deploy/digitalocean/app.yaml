@@ -58,14 +58,13 @@ services:
         value: https://bigstore-media.fra1.digitaloceanspaces.com
         scope: RUN_AND_BUILD_TIME
 
-  # ---- The API: Django + DRF, built from backend/Dockerfile ----
+  # ---- The API: Django + DRF, built from the repo root's Dockerfile ----
   - name: api
     github:
       repo: serenade18/BSBackend
       branch: main
       deploy_on_push: true
-    source_dir: backend
-    dockerfile_path: backend/Dockerfile
+    dockerfile_path: Dockerfile
     run_command: gunicorn bigstore.wsgi:application --bind 0.0.0.0:8080 --workers 2 --timeout 60 --access-logfile -
     http_port: 8080
     instance_size_slug: apps-s-1vcpu-1gb
@@ -143,8 +142,7 @@ jobs:
     github:
       repo: serenade18/BSBackend
       branch: main
-    source_dir: backend
-    dockerfile_path: backend/Dockerfile
+    dockerfile_path: Dockerfile
     run_command: python manage.py migrate --noinput
     instance_size_slug: apps-s-1vcpu-0.5gb
     envs: # migrations only need the database and the settings

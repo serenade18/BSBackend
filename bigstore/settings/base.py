@@ -17,6 +17,9 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost"])
 API_BASE_URL = env("API_BASE_URL", default="http://localhost:8000")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 FRONTEND_ORIGINS = env.list("FRONTEND_ORIGINS", default=["http://localhost:3000"])
+# The store's Node server (frontend/dist). Set, Django serves the store on its own address by passing it every
+# path that isn't /api/ or /media/ (apps/core/storefront.py). Empty where a proxy in front routes them.
+STOREFRONT_URL = env("STOREFRONT_URL", default="")
 
 # No Django admin: the back office is the Next.js /admin, backed by /api/admin/ endpoints.
 INSTALLED_APPS = [

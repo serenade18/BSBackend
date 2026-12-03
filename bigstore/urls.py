@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from apps.core.storefront import storefront
 
 urlpatterns = [
     path("api/", include("apps.core.urls")),
@@ -21,3 +23,6 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+if settings.STOREFRONT_URL:  # everything else is the store (apps/core/storefront.py)
+    urlpatterns += [re_path(r"^(?!api/|media/)(?P<path>.*)$", storefront, name="storefront")]

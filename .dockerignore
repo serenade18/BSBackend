@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+media/
+staticfiles/
+# The Dockerfile sits at the repo root: keep local and non-API files out of the image
+.git/
+.venv/
+frontend/
+deploy/
+docs/
+celerybeat-schedule*
+dump.rdb

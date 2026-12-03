@@ -9,7 +9,8 @@ from apps.accounts.admin_api import AdminAPIView
 from apps.accounts.models import StaffRole
 from apps.core.pagination import Standard
 
-from . import payouts, services
+from . import services
+from . import payouts
 from .models import Merchant, Payout
 from .serializers import (
     COMMISSION_ADMIN_ONLY,

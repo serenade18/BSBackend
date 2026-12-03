@@ -8,7 +8,8 @@ from rest_framework.response import Response
 
 from apps.core.pagination import Standard
 
-from . import services, staff
+from . import staff
+from . import services
 from .admin_api import AdminAPIView
 from .models import AdminSignIn, StaffInvite, User
 from .staff_serializers import (

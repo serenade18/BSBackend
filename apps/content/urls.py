@@ -1,6 +1,7 @@
 from django.urls import path
 
-from . import pages, views
+from . import pages
+from . import views
 
 urlpatterns = [
     path("home/", views.HomeView.as_view(), name="home"),

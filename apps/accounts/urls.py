@@ -1,6 +1,7 @@
 from django.urls import path
 
-from . import staff_views, views
+from . import views
+from . import staff_views
 
 urlpatterns = [
     path("auth/register/", views.RegisterView.as_view(), name="register"),

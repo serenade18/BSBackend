@@ -4,7 +4,7 @@ Staging runs as **one App Platform app** at **https://staging.bigstore.co.ke**:
 
 | Path | Goes to | From |
 |---|---|---|
-| `/api/...` | `api` service (Django) | `serenade18/BSBackend`, `backend/Dockerfile` |
+| `/api/...` | `api` service (Django) | `serenade18/BSBackend`, `Dockerfile` |
 | everything else | `web` service (Next.js) | `serenade18/bigstore-ecommerce` |
 
 The store and the API share one address, so sign-in cookies work without any cross-domain setup.
