@@ -37,6 +37,8 @@ PREFIXES: dict[str, str] = {
     "/api/admin/news-posts/": MARKETING,
     "/api/admin/reports/": ADMIN,
     "/api/admin/settings/": ADMIN,
+    "/api/admin/site/": ADMIN,
+    "/api/admin/pages/": ADMIN,
     "/api/admin/staff/": ADMIN,
 }
 _ORDERED = sorted(PREFIXES.items(), key=lambda kv: len(kv[0]), reverse=True)

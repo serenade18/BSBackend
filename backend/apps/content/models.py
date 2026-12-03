@@ -177,3 +177,67 @@ class NewsPost(ImageModel):
 
     def __str__(self):
         return self.title
+
+
+# ---- Information pages and site details ----------------------------------------------------------------
+
+# Store routes a page's web address (/{slug}) must not hide
+RESERVED_PAGE_SLUGS = {
+    "account", "admin", "api", "cart", "category", "checkout", "forgot-password", "login", "product", "register",
+    "reset-password", "search", "shop", "images", "media", "static", "_next",
+}  # fmt: skip
+
+
+class SitePage(TimeStamped):
+    """An information page at /{slug}: About, Returns, Terms & Conditions, Privacy Policy…
+
+    `body` is plain text: blank lines separate paragraphs, "## " starts a heading, "- " a list item and
+    **double stars** make bold text. The storefront renders it without HTML, so nothing typed here can run.
+    """
+
+    class Footer(models.TextChoices):
+        LINKS = "links", "Quick Links column"
+        LEGAL = "legal", "Bottom bar (legal)"
+        NONE = "none", "Not in the footer"
+
+    image_fields: tuple[str, ...] = ()  # no images (content.services.delete_item)
+
+    slug = models.SlugField(max_length=60, unique=True, help_text="The web address: /about")
+    title = models.CharField(max_length=80)
+    summary = models.CharField(max_length=200, blank=True, help_text="For search engines and link previews")
+    body = models.TextField()
+    footer = models.CharField(max_length=5, choices=Footer.choices, default=Footer.LINKS)
+    published = models.BooleanField(default=False, db_index=True, help_text="Drafts aren't shown on the store")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class SiteSettings(TimeStamped):
+    """The shop's contact details and shared text (one row). Shown in the footer and on product pages."""
+
+    tagline = models.CharField(max_length=160, blank=True, help_text="Under the logo in the footer")
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    whatsapp = models.CharField(max_length=30, blank=True)
+    address = models.CharField(max_length=200, blank=True)
+    opening_hours = models.CharField(max_length=200, blank=True, help_text='e.g. "Mon–Sat 8am–8pm"')
+    instagram_url = models.URLField(blank=True)
+    facebook_url = models.URLField(blank=True)
+    x_url = models.URLField(blank=True)
+    tiktok_url = models.URLField(blank=True)
+    warranty_text = models.TextField(blank=True, help_text="The Warranty tab on every product page, after the warranty")
+
+    class Meta:
+        verbose_name_plural = "site settings"
+
+    def __str__(self):
+        return "Site settings"
+
+    @classmethod
+    def load(cls) -> "SiteSettings":
+        return cls.objects.get_or_create(pk=1)[0]

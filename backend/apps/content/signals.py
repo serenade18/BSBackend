@@ -3,9 +3,9 @@ from django.dispatch import receiver
 
 from apps.catalog import cache
 
-from .models import Brand, CategoryTile, CategoryTileImage, HeroSlide, NewsPost, PromoBanner
+from .models import Brand, CategoryTile, CategoryTileImage, HeroSlide, NewsPost, PromoBanner, SitePage, SiteSettings
 
-WATCHED = (HeroSlide, PromoBanner, CategoryTile, CategoryTileImage, Brand, NewsPost)
+WATCHED = (HeroSlide, PromoBanner, CategoryTile, CategoryTileImage, Brand, NewsPost, SitePage, SiteSettings)
 
 
 @receiver(post_save)

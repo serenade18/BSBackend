@@ -1,9 +1,15 @@
 from django.urls import path
 
-from . import views
+from . import pages, views
 
 urlpatterns = [
     path("home/", views.HomeView.as_view(), name="home"),
+    path("site/", pages.SiteView.as_view(), name="site"),
+    path("pages/<slug:slug>/", pages.PageView.as_view(), name="page"),
+    path("admin/site/", pages.AdminSiteView.as_view(), name="admin-site"),
+    path("admin/pages/", pages.AdminPageListView.as_view(), name="admin-pages"),
+    path("admin/pages/order/", pages.AdminPageOrderView.as_view(), name="admin-pages-order"),
+    path("admin/pages/<int:pk>/", pages.AdminPageDetailView.as_view(), name="admin-page"),
     # /admin (staff only)
     path("admin/hero-slides/", views.AdminHeroSlideListView.as_view(), name="admin-hero-slides"),
     path("admin/hero-slides/order/", views.AdminHeroSlideOrderView.as_view(), name="admin-hero-slides-order"),
