@@ -170,6 +170,7 @@ SPECTACULAR_SETTINGS = {
         "TileVariantEnum": "apps.content.models.CategoryTile.Variant",
         "TileSizeEnum": "apps.content.models.CategoryTile.Size",
         "StaffRoleEnum": "apps.accounts.models.StaffRole",
+        "HomePositionEnum": "apps.content.models.PromoBanner.HomePosition",
         "PayoutMethodEnum": "apps.merchants.models.Payout.Method",
     },
     "POSTPROCESSING_HOOKS": [

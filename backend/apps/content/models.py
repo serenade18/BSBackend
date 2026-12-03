@@ -50,6 +50,9 @@ class HeroSlide(ImageModel):
 class PromoBanner(ImageModel):
     """A wide banner between home page sections and at the end of category pages.
 
+    `home_position` says where it shows on the home page (several in one place stack in `sort_order`), and
+    `categories` lists the category pages that end with it (a category ends with at most one banner).
+
     Tablet and desktop show the finished `banner` image; phones get a stacked version built from the copy
     and the `product` cut-out, since the image's small text would be unreadable at that width.
     """
@@ -58,8 +61,19 @@ class PromoBanner(ImageModel):
         ORANGE = "orange", "Orange"
         NAVY = "navy", "Navy"
 
+    class HomePosition(models.TextChoices):
+        AFTER_CATEGORIES = "after_categories", "Below the categories"
+        AFTER_BEST_SELLERS = "after_best_sellers", "Below best sellers"
+        AFTER_NEWS = "after_news", "Below the news"
+        NONE = "none", "Not on the home page"
+
     image_fields = ("banner", "product")
 
+    active = models.BooleanField(default=True, db_index=True, help_text="Hidden everywhere when off")
+    home_position = models.CharField(max_length=20, choices=HomePosition.choices, default=HomePosition.NONE)
+    categories = models.ManyToManyField(
+        Category, blank=True, related_name="promo_banners", help_text="Category pages that end with this banner"
+    )
     variant = models.CharField(max_length=10, choices=Variant.choices, default=Variant.ORANGE)
     href = models.CharField(max_length=300)
     banner = UploadedImageField(upload_to="content/promos/", width_field="banner_width", height_field="banner_height")

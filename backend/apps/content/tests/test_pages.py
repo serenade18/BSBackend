@@ -10,6 +10,18 @@ pytestmark = pytest.mark.django_db
 ADMIN = "/api/admin/pages/"
 
 
+@pytest.fixture(autouse=True)
+def _seeded(db):
+    """The data migration's rows (a reused test database may have lost them to a flush)."""
+    from importlib import import_module
+
+    from django.apps import apps
+
+    SitePage.objects.all().delete()
+    SiteSettings.objects.all().delete()
+    import_module("apps.content.migrations.0004_seed_site_pages").seed(apps, None)
+
+
 def test_seeded_drafts_and_details():
     assert list(SitePage.objects.values_list("slug", "published")) == [
         ("about", False), ("returns", False), ("terms", False), ("privacy", False)

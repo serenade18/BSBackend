@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from apps.catalog.models import Category
 from apps.catalog.serializers import ProductSerializer
+from apps.catalog.staff_serializers import JSONListField
 from apps.core import images
 from apps.core.images import image_asset
 
@@ -36,8 +37,10 @@ class PromoBannerSerializer(_ImageMixin, serializers.ModelSerializer):
         model = PromoBanner
         fields = [
             "id", "variant", "href", "banner", "kicker", "big_text", "footnote", "title", "heading", "body",
-            "cta_label", "product",
+            "cta_label", "product", "home_position", "categories",
         ]  # fmt: skip
+
+    categories = serializers.SlugRelatedField(slug_field="slug", many=True, read_only=True)
 
     def get_banner(self, obj) -> dict:
         return self.asset(obj.banner, obj.banner_alt, obj.banner_width, obj.banner_height)
@@ -103,6 +106,8 @@ UPLOAD_BANNER = "Upload the banner image."
 UPLOAD_CUTOUT = "Upload the product cut-out for phones."
 ENTER_PRODUCT_ALT = "Describe the product in the cut-out, like TCL C645 QLED TV."
 CHOOSE_VARIANT = "Choose orange or navy."
+CHOOSE_HOME_POSITION = "Choose where it shows on the home page."
+CHOOSE_PAGES = "Choose categories from the list."
 PROMO_TEXT = {
     "kicker": "Enter the small line above the big words, like 4K QLED · Google TV.",
     "big_text_1": "Enter the first big word, like BIG.",
@@ -174,7 +179,7 @@ class HeroSlideInputSerializer(serializers.Serializer):
 
 class PromoBannerAdminSerializer(PromoBannerSerializer):
     class Meta(PromoBannerSerializer.Meta):
-        fields = [*PromoBannerSerializer.Meta.fields, "sort_order"]
+        fields = [*PromoBannerSerializer.Meta.fields, "active", "sort_order"]
 
 
 class PromoBannerInputSerializer(serializers.Serializer):
@@ -197,6 +202,21 @@ class PromoBannerInputSerializer(serializers.Serializer):
     cta_label = _text(PROMO_TEXT["cta_label"], 30)
     product = _UploadField(UPLOAD_CUTOUT)
     product_alt = _text(ENTER_PRODUCT_ALT, 200)
+    active = serializers.BooleanField(required=False, default=True)
+    home_position = serializers.ChoiceField(
+        choices=PromoBanner.HomePosition.values,
+        required=False,
+        error_messages={**_messages(CHOOSE_HOME_POSITION), "invalid_choice": CHOOSE_HOME_POSITION},
+    )
+    categories = JSONListField(
+        child=serializers.CharField(), required=False, allow_empty=True, error_messages={"not_a_list": CHOOSE_PAGES}
+    )
+
+    def validate_categories(self, value):
+        found = list(Category.objects.filter(slug__in=value))
+        if len(found) != len(set(value)):
+            raise serializers.ValidationError(CHOOSE_PAGES)
+        return found
 
     def validate_href(self, value):
         return _check_link(value)

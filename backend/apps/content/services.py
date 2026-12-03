@@ -14,7 +14,7 @@ NEWS_ON_HOME = 3
 def home() -> dict[str, QuerySet | list]:
     return {
         "hero_slides": HeroSlide.objects.filter(active=True),
-        "promo_banners": PromoBanner.objects.all(),
+        "promo_banners": PromoBanner.objects.filter(active=True).prefetch_related("categories"),
         "category_tiles": CategoryTile.objects.select_related("category").prefetch_related(
             Prefetch("images", queryset=CategoryTileImage.objects.order_by("sort_order", "id"))
         ),
@@ -67,12 +67,30 @@ def update_hero_slide(slide: HeroSlide, *, image=None, **fields) -> HeroSlide:
     return _save(slide, {"image": image}, fields)
 
 
-def create_promo_banner(*, banner, product, **fields) -> PromoBanner:
-    return _save(PromoBanner(sort_order=_next_position(PromoBanner)), {"banner": banner, "product": product}, fields)
+def _set_categories(promo: PromoBanner, categories) -> None:
+    """A category page ends with one banner: giving it to this banner takes it off any other."""
+    if categories is None:
+        return
+    for other in PromoBanner.objects.exclude(pk=promo.pk).filter(categories__in=categories).distinct():
+        other.categories.remove(*categories)
+        other.save(update_fields=["updated_at"])  # clears the cache for the banner that lost them
+    promo.categories.set(categories)
 
 
-def update_promo_banner(promo: PromoBanner, *, banner=None, product=None, **fields) -> PromoBanner:
-    return _save(promo, {"banner": banner, "product": product}, fields)
+@transaction.atomic
+def create_promo_banner(*, banner, product, categories=None, **fields) -> PromoBanner:
+    promo = _save(PromoBanner(sort_order=_next_position(PromoBanner)), {"banner": banner, "product": product}, fields)
+    _set_categories(promo, categories)
+    return promo
+
+
+@transaction.atomic
+def update_promo_banner(promo: PromoBanner, *, banner=None, product=None, categories=None, **fields) -> PromoBanner:
+    promo = _save(promo, {"banner": banner, "product": product}, fields)
+    _set_categories(promo, categories)
+    if categories is not None:
+        promo.save(update_fields=["updated_at"])  # M2M changes don't send post_save: clear the cache
+    return promo
 
 
 def delete_item(obj) -> None:

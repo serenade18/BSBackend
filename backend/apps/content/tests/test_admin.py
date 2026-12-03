@@ -154,3 +154,35 @@ def test_edit_reorder_and_delete_promo(admin_api):  # noqa: F811
 
     assert admin_api.delete(f"{PROMOS}{second['id']}/").status_code == 204
     assert list(PromoBanner.objects.values_list("big_text_1", flat=True)) == ["BIG"]
+
+
+def test_promo_placement_active_and_one_banner_per_category(admin_api, api):  # noqa: F811
+    import json
+
+    from apps.catalog.tests.factories import CategoryFactory
+
+    phones, tvs = CategoryFactory(slug="smartphones", name="Smartphones"), CategoryFactory(slug="tvs", name="TVs")
+    first = admin_api.post(PROMOS, promo_form(homePosition="after_categories", categories=json.dumps(["smartphones", "tvs"])),
+                           format="multipart").json()  # fmt: skip
+    assert first["homePosition"] == "after_categories" and sorted(first["categories"]) == ["smartphones", "tvs"]
+    assert first["active"] is True
+    second = admin_api.post(PROMOS, promo_form(bigText1="FOLD", bigText2="WEEK"), format="multipart").json()
+    assert second["homePosition"] == "none" and second["categories"] == []
+
+    # Giving phones to the second banner takes it off the first
+    res = admin_api.patch(f"{PROMOS}{second['id']}/", {"categories": ["smartphones"], "homePosition": "after_news"},
+                          format="json")  # fmt: skip
+    assert res.json()["categories"] == ["smartphones"]
+    assert PromoBanner.objects.get(pk=first["id"]).categories.get() == tvs
+    home = {b["id"]: b for b in api.get("/api/home/").json()["promoBanners"]}
+    assert home[first["id"]]["categories"] == ["tvs"] and home[second["id"]]["homePosition"] == "after_news"
+
+    # Hidden banners show nowhere
+    assert admin_api.patch(f"{PROMOS}{first['id']}/", {"active": False}, format="json").json()["active"] is False
+    assert [b["id"] for b in api.get("/api/home/").json()["promoBanners"]] == [second["id"]]
+    assert {b["id"] for b in admin_api.get(PROMOS).json()} == {first["id"], second["id"]}
+
+    bad = admin_api.patch(f"{PROMOS}{second['id']}/", {"categories": ["nope"], "homePosition": "top"}, format="json")
+    assert bad.json() == {"categories": ["Choose categories from the list."],
+                          "homePosition": ["Choose where it shows on the home page."]}  # fmt: skip
+    assert phones.promo_banners.count() == 1

@@ -61,7 +61,7 @@ def test_home_shapes_match_the_frontend_types(api):
     assert {k: v for k, v in b.items() if k not in ("banner", "product")} == {
         "id": p.id, "variant": "orange", "href": "/product/tcl-55c645", "kicker": "4K QLED · Google TV",
         "bigText": ["BIG", "SCREEN"], "footnote": "From the TCL Official Store", "title": 'TCL 55C645 55"',
-        "heading": "Ksh62,700", "body": "4K HDR Pro.", "ctaLabel": "Shop",
+        "heading": "Ksh62,700", "body": "4K HDR Pro.", "ctaLabel": "Shop", "homePosition": "none", "categories": [],
     }  # fmt: skip
     assert (b["banner"]["width"], b["banner"]["height"], b["banner"]["alt"]) == (270, 113, "BIG SCREEN. TCL 55C645.")
     assert (b["product"]["width"], b["product"]["alt"]) == (78, "TCL C645 QLED TV")
