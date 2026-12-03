@@ -115,7 +115,11 @@
       "body": "4K HDR Pro, Motion Clarity and Game Master, with Google TV built in.",
       "ctaLabel": "Shop",
       "product": "content-images/products/tcl-c645-front.png",
-      "productAlt": "TCL C645 QLED TV"
+      "productAlt": "TCL C645 QLED TV",
+      "homePosition": "after_categories",
+      "categories": [
+        "tvs-home-entertainment"
+      ]
     },
     {
       "variant": "navy",
@@ -133,7 +137,12 @@
       "body": "Samsung's newest foldables, now coming to Bigstore.",
       "ctaLabel": "Shop",
       "product": "catalog-images/products/galaxy-z-fold8-pair.png",
-      "productAlt": "Samsung Galaxy Z Fold8 Ultra and Fold8"
+      "productAlt": "Samsung Galaxy Z Fold8 Ultra and Fold8",
+      "homePosition": "after_best_sellers",
+      "categories": [
+        "smartphones",
+        "tablets"
+      ]
     },
     {
       "variant": "orange",
@@ -151,7 +160,12 @@
       "body": "Save on earbuds, headphones and speakers from approved merchants.",
       "ctaLabel": "Shop",
       "product": "content-images/products/galaxy-buds2-pro.png",
-      "productAlt": "Samsung Galaxy Buds2 Pro"
+      "productAlt": "Samsung Galaxy Buds2 Pro",
+      "homePosition": "none",
+      "categories": [
+        "accessories-gadgets",
+        "laptops-computers"
+      ]
     },
     {
       "variant": "navy",
@@ -169,7 +183,9 @@
       "body": "Fitness tracking, notifications and all-day battery.",
       "ctaLabel": "Shop",
       "product": "content-images/products/galaxy-watch-ultra2-watch9.png",
-      "productAlt": "Samsung Galaxy Watch Ultra2 and Watch9"
+      "productAlt": "Samsung Galaxy Watch Ultra2 and Watch9",
+      "homePosition": "none",
+      "categories": []
     }
   ],
   "brands": [

@@ -20,6 +20,8 @@ FRONTEND_ORIGINS = env.list("FRONTEND_ORIGINS", default=["http://localhost:3000"
 # The store's Node server (frontend/dist). Set, Django serves the store on its own address by passing it every
 # path that isn't /api/ or /media/ (apps/core/storefront.py). Empty where a proxy in front routes them.
 STOREFRONT_URL = env("STOREFRONT_URL", default="")
+# content migration 0006 fills an empty database with the store (fixtures/); the tests turn it off
+SEED_STORE_ON_MIGRATE = env.bool("SEED_STORE_ON_MIGRATE", default=True)
 
 # No Django admin: the back office is the Next.js /admin, backed by /api/admin/ endpoints.
 INSTALLED_APPS = [

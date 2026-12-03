@@ -91,9 +91,14 @@ class Command(BaseCommand):
         ):  # fmt: skip
             setattr(promo, field, p[key])
         promo.sort_order = order
+        adding = promo._state.adding
+        if adding:  # where it shows: only for a new banner, never over what staff chose in /admin
+            promo.home_position = p.get("homePosition", PromoBanner.HomePosition.NONE)
         self._attach(promo.banner, p["banner"])
         self._attach(promo.product, p["product"])
         promo.save()
+        if adding and p.get("categories"):
+            promo.categories.set(Category.objects.filter(slug__in=p["categories"]))
 
     def _brand(self, order, b) -> None:
         brand = Brand.objects.filter(name=b["name"]).first() or Brand(name=b["name"])

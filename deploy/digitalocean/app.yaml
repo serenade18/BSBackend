@@ -145,7 +145,7 @@ jobs:
     dockerfile_path: Dockerfile
     run_command: python manage.py migrate --noinput
     instance_size_slug: apps-s-1vcpu-0.5gb
-    envs: # migrations only need the database and the settings
+    envs: # the database, the settings, and the Space: content migration 0006 uploads the store's images
       - key: REQUIREMENTS
         value: requirements.txt
         scope: BUILD_TIME
@@ -156,6 +156,25 @@ jobs:
         type: SECRET
       - key: DATABASE_URL
         value: ${db.DATABASE_URL}
+      # Same values as the api's: on an empty database, migrate fills in the store and uploads its images here
+      - key: AWS_STORAGE_BUCKET_NAME
+        value: bigstore-media
+      - key: AWS_S3_ENDPOINT_URL
+        value: https://fra1.digitaloceanspaces.com
+      - key: AWS_S3_REGION_NAME
+        value: fra1
+      - key: AWS_DEFAULT_ACL
+        value: public-read
+      - key: AWS_LOCATION
+        value: staging
+      - key: AWS_S3_ADDRESSING_STYLE
+        value: virtual
+      - key: AWS_ACCESS_KEY_ID
+        value: CHANGE_ME
+        type: SECRET
+      - key: AWS_SECRET_ACCESS_KEY
+        value: CHANGE_ME
+        type: SECRET
 
 databases:
   # A development database (PostgreSQL 16) for staging. For production use a managed cluster
