@@ -64,3 +64,26 @@ def set_status(merchant: Merchant, status: str) -> Merchant:
         merchant.status = status
         merchant.save(update_fields=["status", "updated_at"])
     return merchant
+
+
+IN_USE = "{name} can't be deleted while it has {what}. Pause the store instead."
+
+
+@transaction.atomic
+def delete_merchant(merchant: Merchant) -> None:
+    """Only a store with no products, orders or payouts (a store added by mistake). Otherwise pause it."""
+    from apps.catalog.models import Product
+    from apps.orders.models import OrderItem
+
+    what = [label for label, used in (
+        ("products", Product.objects.filter(merchant=merchant).exists()),
+        ("orders", OrderItem.objects.filter(merchant=merchant).exists()),
+        ("payouts", merchant.payouts.exists()),
+    ) if used]  # fmt: skip
+    if what:
+        raise ValidationError({"detail": [IN_USE.format(name=merchant.name, what=" and ".join(what))]})
+    logo = merchant.logo.name if merchant.logo else ""
+    merchant.delete()
+    if logo:
+        storage = Merchant._meta.get_field("logo").storage
+        transaction.on_commit(lambda: storage.delete(logo))

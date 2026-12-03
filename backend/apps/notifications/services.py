@@ -17,8 +17,10 @@ import re
 import unicodedata
 import uuid
 from collections import defaultdict
+from contextvars import ContextVar
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.template.loader import render_to_string
 
@@ -74,7 +76,16 @@ def order_link(order: Order) -> str:
     return f"{settings.FRONTEND_URL.rstrip('/')}/checkout/confirmation?order={order.number}&k={order_key(order)}"
 
 
+# While resending: (the original message's key, the new message's key). Only that one message is queued.
+_resending: ContextVar[tuple[str, str] | None] = ContextVar("_resending", default=None)
+
+
 def _queue(*, channel: str, to: str, template: str, key: str, payload: dict, order: Order | None = None) -> None:
+    resending = _resending.get()
+    if resending:
+        if key[:160] != resending[0]:
+            return  # another message of the same event
+        key = resending[1]
     masked = mask(to) if channel == NotificationLog.Channel.SMS else mask_email(to)
     try:
         with transaction.atomic():
@@ -259,3 +270,44 @@ def password_reset(user, link: str) -> None:
          "hours": settings.PASSWORD_RESET_TIMEOUT // 3600},
         key=f"password-reset-{user.public_id}-{uuid.uuid4().hex[:12]}",
     )  # fmt: skip
+
+
+# ---- Sending again from /admin ---------------------------------------------------------------------
+
+NOT_RESENDABLE = "Only order messages can be sent again. Password reset and invitation links need a new request."
+NO_CONTACT = "This can't be sent again: there's no phone number or email for them on file now."
+_AGAIN = re.compile(r"-again-\d+$")
+
+
+def original_key(log: NotificationLog) -> str:
+    return _AGAIN.sub("", log.key)
+
+
+def can_resend(log: NotificationLog) -> bool:
+    return log.order_id is not None and log.key.startswith("order-")
+
+
+def resend(log: NotificationLog) -> NotificationLog:
+    """Writes the same message again, from the order as it is now (a store's new phone number is used), and
+    queues it as a new log row ("…-again-N"). The original row stays as it was."""
+    if not can_resend(log):
+        raise ValidationError({"detail": [NOT_RESENDABLE]})
+    base = original_key(log)
+    order = Order.objects.prefetch_related("items__merchant", "payments").get(pk=log.order_id)
+    match = re.match(rf"order-{re.escape(order.number)}-(\d+)-", base)
+    event = order.events.filter(pk=int(match.group(1))).first() if match else None
+    handler = HANDLERS.get(event.to_status) if event else None
+    if handler is None:
+        raise ValidationError({"detail": [NOT_RESENDABLE]})
+    n = NotificationLog.objects.filter(key__startswith=f"{base}-again-").count() + 1
+    new_key = f"{base}-again-{n}"
+    token = _resending.set((base, new_key))
+    try:
+        handler(order, event.from_status, f"order-{order.number}-{event.pk}")
+    finally:
+        _resending.reset(token)
+    new = NotificationLog.objects.filter(key=new_key).first()
+    if new is None:
+        raise ValidationError({"detail": [NO_CONTACT]})
+    logger.info("Resent %s %s for order %s", new.channel, new.template, order.number)
+    return new

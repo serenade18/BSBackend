@@ -96,6 +96,9 @@ class OrderItem(TimeStamped):
     image_url = models.URLField(max_length=500, blank=True)
     qty = models.PositiveSmallIntegerField()
     fulfilment_status = models.CharField(max_length=12, choices=Fulfilment.choices, default=Fulfilment.PENDING)
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, help_text="The store's commission (percent) when it was ordered"
+    )
 
     class Meta:
         ordering = ["id"]

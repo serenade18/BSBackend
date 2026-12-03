@@ -1,0 +1,8 @@
+{% autoescape off %}{{ inviter }} invited you to the Bigstore admin with the {{ role }} role.
+
+Set up your account here (the link works for {{ days }} days):
+
+{{ link }}
+
+If you weren't expecting this, ignore this email: nothing happens unless you use the link.
+{% endautoescape %}

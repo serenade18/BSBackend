@@ -26,6 +26,7 @@ class AdminFactory(UserFactory):
     email = factory.Sequence(lambda n: f"staff{n}@bigstore.co.ke")
     phone = factory.Sequence(lambda n: f"2541{n:08d}")
     is_staff = True
+    staff_role = "admin"
 
 
 class AddressFactory(factory.django.DjangoModelFactory):

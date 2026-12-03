@@ -72,6 +72,21 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   provider (`{"status": ["Orders become placed or payment failed from the payment provider's answer, not by hand."]}`).
 - **Product status belongs to the product, not the size:** changing it on one variant changes every storage size of
   that product. Statuses are `active`, `hidden`, `coming_soon` (the frontend used `coming-soon`).
+- **Staff roles** (`User.staff_role`: `admin`, `orders`, `catalogue`, `marketing`) are checked on every
+  `/api/admin/` request by path prefix (`apps/accounts/roles.py`); an unlisted path is administrators only. Orders and
+  marketing may also read the catalogue. `/api/admin/auth/me/` returns `role`, `roleLabel` and `sections` (the /admin
+  menu groups the role opens). Staff existing before roles became administrators; the sign-up code makes
+  administrators. Others join by emailed invitation (`/api/admin/staff/invites/`, link `/admin/invite?token=…`, 7 days,
+  only a hash of the token is stored). Nobody changes their own role or removes their own access, and there's always
+  one active administrator. Removing access signs the person out at once. Admin sign-ins are recorded (`AdminSignIn`).
+  Merchant-scoped staff (a store's own orders only) are not built yet.
+- **Messages** (`/api/admin/notifications/`) list `NotificationLog` rows (masked), filterable by status, channel,
+  audience and search. "Send again" rebuilds an order message from the order as it is now and logs it as a new row
+  (`…-again-N`); password reset and invitation emails can't be resent.
+- **Payouts** (administrators only): `Merchant.commission_rate` (percent) is copied onto each `OrderItem` when the order
+  is placed. A store earns from its non-cancelled items in delivered orders, minus that commission (rounded per item);
+  the balance is earnings minus `Payout`s recorded by hand (a payout can't exceed the balance). Statements are per store
+  and month, by delivery date. A store can be deleted only with no products, orders or payouts.
 - **Customers** = buyer accounts plus anyone who has paid for an order, grouped by lowercased email. `orders` counts
   paid orders, `spend` paid and not cancelled; unpaid or failed checkouts don't make someone a customer. The list is
   built in Python (fine at today's size; move it to SQL when it grows).

@@ -136,6 +136,7 @@ REST_FRAMEWORK = {
         "register": env("THROTTLE_REGISTER", default="10/hour"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/hour"),
         "admin_signup": env("THROTTLE_ADMIN_SIGNUP", default="5/hour"),
+        "staff_invite": env("THROTTLE_STAFF_INVITE", default="30/hour"),
         "place_order": env("THROTTLE_PLACE_ORDER", default="20/hour"),
         "order_lookup": env("THROTTLE_ORDER_LOOKUP", default="30/min"),
     },
@@ -168,6 +169,8 @@ SPECTACULAR_SETTINGS = {
         "PromoVariantEnum": "apps.content.models.PromoBanner.Variant",
         "TileVariantEnum": "apps.content.models.CategoryTile.Variant",
         "TileSizeEnum": "apps.content.models.CategoryTile.Size",
+        "StaffRoleEnum": "apps.accounts.models.StaffRole",
+        "PayoutMethodEnum": "apps.merchants.models.Payout.Method",
     },
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.contrib.djangorestframework_camel_case.camelize_serializer_fields",

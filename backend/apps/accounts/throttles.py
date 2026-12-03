@@ -40,3 +40,9 @@ class LoginIdentifierThrottle(SimpleRateThrottle):
         ident = normalize_phone(raw) or raw.strip().lower()
         digest = hashlib.sha256(ident.encode()).hexdigest()  # no emails or numbers in cache keys
         return self.cache_format % {"scope": self.scope, "ident": digest}
+
+
+class StaffInviteThrottle(_IPThrottle):
+    """Guards invitation links against guessing (opening the link and accepting it)."""
+
+    scope = "staff_invite"

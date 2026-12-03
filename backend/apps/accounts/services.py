@@ -114,7 +114,7 @@ def register_admin(data: Registration, code: str) -> User:
     """A staff account for the /admin back office. Admin and buyer accounts are separate:
     an email or number already used by either kind can't be reused."""
     check_admin_code(code)
-    user = _create_account(data, ADMIN_EMAIL_TAKEN, ADMIN_PHONE_TAKEN, is_staff=True)
+    user = _create_account(data, ADMIN_EMAIL_TAKEN, ADMIN_PHONE_TAKEN, is_staff=True, staff_role="admin")
     logger.warning("New admin account %s created with the sign-up code", user.public_id)
     return user
 
@@ -145,6 +145,22 @@ def authenticate(identifier: str, password: str, kind: Kind = BUYER) -> User:
 def mark_signed_in(user: User) -> None:
     user.last_login = timezone.now()
     user.save(update_fields=["last_login"])
+
+
+def record_admin_sign_in(user: User, request) -> None:
+    """Sign-in history for Staff & roles."""
+    from ipaddress import ip_address
+
+    from rest_framework.throttling import BaseThrottle
+
+    from .models import AdminSignIn
+
+    ip = BaseThrottle().get_ident(request)  # honours NUM_PROXIES, like the throttles
+    try:
+        ip_address(ip)
+    except ValueError:
+        ip = None
+    AdminSignIn.objects.create(user=user, ip=ip, device=request.META.get("HTTP_USER_AGENT", "")[:200])
 
 
 # ---- Profile and password ---------------------------------------------------------------

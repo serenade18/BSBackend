@@ -1,0 +1,9 @@
+{% extends "emails/base.html" %}
+{% block title %}Join the Bigstore admin{% endblock %}
+{% block preheader %}{{ inviter }} invited you to the Bigstore admin as {{ role }}.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:24px;">Join the Bigstore admin</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">{{ inviter }} invited you to the Bigstore admin with the <strong>{{ role }}</strong> role. Set up your account with the button below. The link works for {{ days }} days.</p>
+{% include "emails/_button.html" with href=link label="Set up my account" %}
+<p style="margin:0;font-size:13px;line-height:20px;color:#475467;">If you weren't expecting this, ignore this email: nothing happens unless you use the link.</p>
+{% endblock %}

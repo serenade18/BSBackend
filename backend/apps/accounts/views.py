@@ -27,6 +27,7 @@ from .serializers import (
     RegisterSerializer,
     UserSerializer,
 )
+from .staff_serializers import AdminUserSerializer
 from .throttles import (
     AdminSignupThrottle,
     LoginIdentifierThrottle,
@@ -43,8 +44,8 @@ def _detail(text: str):
     return OpenApiResponse(description=text)
 
 
-def _signed_in(request, user, remember: bool, status_code=status.HTTP_200_OK) -> Response:
-    response = Response(UserSerializer(user).data, status=status_code)
+def _signed_in(request, user, remember: bool, status_code=status.HTTP_200_OK, out=UserSerializer) -> Response:
+    response = Response(out(user).data, status=status_code)
     set_auth_cookies(response, issue_tokens(user, remember), request)
     return response
 
@@ -83,6 +84,7 @@ class RegisterView(PublicAuthView):
 @extend_schema(tags=["auth"])
 class LoginView(PublicAuthView):
     kind: Kind = BUYER
+    out = UserSerializer
     throttle_classes = [LoginIPThrottle, LoginIdentifierThrottle]
 
     @extend_schema(request=LoginSerializer, responses={200: UserSerializer, 401: _detail(services.BAD_LOGIN)})
@@ -96,7 +98,9 @@ class LoginView(PublicAuthView):
             )
         except services.LoginFailed:
             return Response({"detail": services.BAD_LOGIN}, status=status.HTTP_401_UNAUTHORIZED)
-        return _signed_in(request, user, remember=data.validated_data["remember"])
+        if self.kind == ADMIN:
+            services.record_admin_sign_in(user, request)
+        return _signed_in(request, user, remember=data.validated_data["remember"], out=self.out)
 
 
 @extend_schema(tags=["auth"])
@@ -158,17 +162,18 @@ class LogoutView(PublicAuthView):
 @method_decorator(ensure_csrf_cookie, name="dispatch")  # the frontend calls this on load: it gets its csrftoken here
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
+    out = UserSerializer
 
     @extend_schema(responses={200: UserSerializer})
     def get(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response(self.out(request.user).data)
 
     @extend_schema(request=ProfileSerializer, responses={200: UserSerializer, 400: _detail("Field errors")})
     def patch(self, request):
         data = ProfileSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = services.update_profile(request.user, **data.validated_data)
-        return Response(UserSerializer(user).data)
+        return Response(self.out(user).data)
 
 
 @extend_schema(tags=["auth"])
@@ -225,7 +230,7 @@ class AdminSignupView(PublicAuthView):
 
     @extend_schema(
         request=AdminSignupSerializer,
-        responses={201: UserSerializer, 400: _detail("Field errors"), 403: _detail(services.ADMIN_SIGNUP_OFF)},
+        responses={201: AdminUserSerializer, 400: _detail("Field errors"), 403: _detail(services.ADMIN_SIGNUP_OFF)},
     )
     def post(self, request):
         data = AdminSignupSerializer(data=request.data)
@@ -236,12 +241,18 @@ class AdminSignupView(PublicAuthView):
             user = services.register_admin(services.Registration(**fields), code)
         except services.AdminSignupClosed:
             return Response({"detail": services.ADMIN_SIGNUP_OFF}, status=status.HTTP_403_FORBIDDEN)
-        return _signed_in(request, user, remember=False, status_code=status.HTTP_201_CREATED)
+        services.record_admin_sign_in(user, request)
+        return _signed_in(request, user, remember=False, status_code=status.HTTP_201_CREATED, out=AdminUserSerializer)
 
 
 @extend_schema(tags=["admin auth"])
 class AdminLoginView(LoginView):
     kind = ADMIN
+    out = AdminUserSerializer
+
+    @extend_schema(request=LoginSerializer, responses={200: AdminUserSerializer, 401: _detail(services.BAD_LOGIN)})
+    def post(self, request):
+        return super().post(request)
 
 
 @extend_schema(tags=["admin auth"])
@@ -256,7 +267,17 @@ class AdminLogoutView(LogoutView):
 
 @extend_schema(tags=["admin auth"])
 class AdminMeView(AdminOnly, MeView):
-    pass
+    """The signed-in staff member, with their role and the /admin sections it opens."""
+
+    out = AdminUserSerializer
+
+    @extend_schema(responses={200: AdminUserSerializer})
+    def get(self, request):
+        return super().get(request)
+
+    @extend_schema(request=ProfileSerializer, responses={200: AdminUserSerializer, 400: _detail("Field errors")})
+    def patch(self, request):
+        return super().patch(request)
 
 
 @extend_schema(tags=["admin auth"])

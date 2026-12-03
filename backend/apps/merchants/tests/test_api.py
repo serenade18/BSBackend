@@ -35,6 +35,7 @@ def test_list_shape_sorted_by_name(admin_api):
         "contactEmail": "apple@example.com",
         "contactPhone": "",
         "payoutReference": "",
+        "commissionRate": 0.0,
         "products": 0,
         "live": 0,
         "orders": 0,
