@@ -81,10 +81,22 @@ class NewsPostSerializer(_ImageMixin, serializers.ModelSerializer):
 
     class Meta:
         model = NewsPost
-        fields = ["id", "date", "title", "excerpt", "background", "image"]
+        fields = ["id", "slug", "date", "title", "excerpt", "background", "image"]
 
     def get_image(self, obj) -> dict:
         return self.asset(obj.image, obj.image_alt, obj.width, obj.height)
+
+
+class NewsPostDetailSerializer(NewsPostSerializer):
+    """A news post's own page: the card's fields plus the text."""
+
+    class Meta(NewsPostSerializer.Meta):
+        fields = [*NewsPostSerializer.Meta.fields, "body"]
+
+
+class NewsPostAdminSerializer(NewsPostSerializer):
+    class Meta(NewsPostSerializer.Meta):
+        fields = [*NewsPostSerializer.Meta.fields, "body", "published", "image_alt"]
 
 
 class HomeSerializer(serializers.Serializer):
@@ -348,6 +360,12 @@ class NewsPostInputSerializer(serializers.Serializer):
     )
     title = _text("Enter the title, like QLED or LED: Which Smart TV?", 120)
     excerpt = _text("Enter a sentence about the post.", 200)
+    slug = serializers.SlugField(
+        max_length=80, required=False, allow_blank=True,
+        error_messages=_messages("Use lowercase letters, numbers and dashes, like qled-or-led."),
+    )  # fmt: skip
+    body = serializers.CharField(required=False, allow_blank=True, max_length=50000, trim_whitespace=False)
+    published = serializers.BooleanField(default=True)  # a multipart form leaves out an unticked box
     background = _text("Use a colour like #101C35.", 7)
     image = _UploadField(UPLOAD_NEWS_IMAGE)
     image_alt = serializers.CharField(max_length=200, required=False, allow_blank=True)

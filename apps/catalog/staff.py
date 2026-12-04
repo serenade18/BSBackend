@@ -13,13 +13,23 @@ from apps.adminapi import services as admin_rules
 from apps.merchants.models import Merchant
 from apps.orders.models import OrderItem
 
-from .models import Brand, Category, CategoryGroup, CategoryHeroImage, Product, ProductColour, ProductVariant
+from .models import (
+    Brand,
+    Category,
+    CategoryGroup,
+    CategoryHeroImage,
+    Product,
+    ProductColour,
+    ProductImage,
+    ProductVariant,
+)
 
 BRAND_TAKEN = "A brand with this name already exists."
 CATEGORY_TAKEN = "A category with this web address already exists."
 SKU_TAKEN = "Another product already uses this SKU."
 SLUG_TAKEN = "Another product already uses this web address."
 SEND_EVERY_ITEM = "Send every item once, in the new order."
+GALLERY_GONE = "A gallery photo was removed meanwhile. Reload the page and try again."
 RESERVED_CATEGORY_SLUGS = {"order"}  # /api/admin/categories/order/ is the reorder endpoint
 
 
@@ -304,7 +314,7 @@ def _apply_family(product: Product, fields: dict) -> None:
     if "product_name" in fields:
         product.name = fields["product_name"]
     if "brand" in fields:
-        product.brand = fields["brand"].name
+        product.brand = fields["brand"].name if fields["brand"] else ""
     if "category" in fields and fields["category"].pk != product.category_id:
         product.category = fields["category"]
         if "group" not in fields:
@@ -320,6 +330,32 @@ def _apply_family(product: Product, fields: dict) -> None:
             setattr(product, attr, fields[key])
 
 
+def _set_gallery(product: Product, rows: list[dict], files: list) -> None:
+    """Make the gallery exactly `rows`, in order. A row with an id keeps that saved photo (with its new alt);
+    a row without one takes the next of `files`. Photos left out are deleted, files too."""
+    saved = {g.id: g for g in product.gallery.all()}
+    new_files = iter(files)
+    keep, old_files = set(), []
+    for i, row in enumerate(rows):
+        if row.get("id") is not None:
+            photo = saved.get(row["id"])
+            if photo is None:
+                raise ValidationError({"gallery": [GALLERY_GONE]})
+            photo.alt, photo.sort_order = row.get("alt", ""), i
+            photo.save(update_fields=["alt", "sort_order", "updated_at"])
+            keep.add(photo.id)
+        else:
+            upload = next(new_files, None)
+            if upload is None:
+                raise ValidationError({"gallery": ["A new gallery photo didn't arrive. Add it again."]})
+            ProductImage.objects.create(product=product, image=upload, alt=row.get("alt", ""), sort_order=i)
+    for photo_id, photo in saved.items():
+        if photo_id not in keep:
+            old_files += _files_to_delete(photo.image)
+            photo.delete()
+    _delete_after_commit(old_files)
+
+
 def _save_variant(variant: ProductVariant) -> None:
     _check_size_ids(variant)
     try:
@@ -330,7 +366,8 @@ def _save_variant(variant: ProductVariant) -> None:
 
 
 @transaction.atomic
-def create_product(*, image, status: str = Product.Status.ACTIVE, colours=None, **fields) -> ProductVariant:
+def create_product(*, image, status: str = Product.Status.ACTIVE, colours=None, gallery=None, gallery_files=(),
+                   **fields) -> ProductVariant:  # fmt: skip
     """A new product with its first size. Returns the size (what /admin lists)."""
     family = {k: fields.pop(k) for k in FAMILY_FIELDS if k in fields}
     product = Product(status=status, sort_order=_next_position(Product.objects.all()))
@@ -343,6 +380,8 @@ def create_product(*, image, status: str = Product.Status.ACTIVE, colours=None, 
     product.save()
     if colours is not None:
         _set_colours(product, colours)
+    if gallery is not None:
+        _set_gallery(product, gallery, list(gallery_files))
     variant.product = product
     _save_variant(variant)
     return variant
@@ -383,7 +422,8 @@ def add_size(variant: ProductVariant, *, image=None, **fields) -> ProductVariant
 
 
 @transaction.atomic
-def update_details(variant: ProductVariant, *, image=None, colours=None, **fields) -> ProductVariant:
+def update_details(variant: ProductVariant, *, image=None, colours=None, gallery=None, gallery_files=(),
+                   **fields) -> ProductVariant:  # fmt: skip
     """Everything the basic edit (adminapi.services.update_product) doesn't cover: family fields for every size,
     and this size's web address, SKU, storage/option, photo and whether it's listed."""
     variant = ProductVariant.objects.select_for_update().select_related("product").get(pk=variant.pk)
@@ -394,6 +434,8 @@ def update_details(variant: ProductVariant, *, image=None, colours=None, **field
         product.save()
     if colours is not None:
         _set_colours(product, colours)
+    if gallery is not None:
+        _set_gallery(product, gallery, list(gallery_files))
     if "slug" in fields:
         fields["slug"] = slugify(fields["slug"])
     for key, value in fields.items():
@@ -419,5 +461,6 @@ def delete_size(variant: ProductVariant) -> None:
     files = _files_to_delete(variant.image)
     variant.delete()
     if not product.variants.exists():
+        files += _files_to_delete(*(g.image for g in product.gallery.all()))
         product.delete()
     _delete_after_commit(files)

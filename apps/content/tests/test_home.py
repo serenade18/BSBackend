@@ -79,8 +79,8 @@ def test_home_shapes_match_the_frontend_types(api):
     ]  # fmt: skip
     n = body["newsPosts"][0]
     assert {k: v for k, v in n.items() if k != "image"} == {
-        "id": post.id, "date": "2026-11-24", "title": "iPhone 17 vs iPhone 17 Pro", "excerpt": "Read this.",
-        "background": "#EAF0F6",
+        "id": post.id, "slug": "iphone-17-vs-iphone-17-pro", "date": "2026-11-24",
+        "title": "iPhone 17 vs iPhone 17 Pro", "excerpt": "Read this.", "background": "#EAF0F6",
     }  # fmt: skip
 
 

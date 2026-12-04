@@ -110,6 +110,17 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     The same for the rest of the home page: `/api/admin/category-tiles/` (one tile per category; cut-outs under
     `…/{id}/images/` with a fixed `layout` the frontend knows), `/api/admin/brand-strip/` (names unique, any case) and
     `/api/admin/news-posts/` (no order view: newest date first).
+  - **News pages** (added after the spec): a news post also has a `slug` (made from the title when empty, unique),
+    a plain-text `body` (written like an information page) and `published` (default on). Public:
+    `GET /api/news/` (published, newest first) and `GET /api/news/{slug}/` (with `body`; drafts are 404). The home
+    page shows the three newest published. In /admin the posts have their own **News** menu (section `news`, for
+    administrators and marketing).
+  - **Product gallery, optional brand and store** (added after the spec): a product (every size) has extra photos,
+    `ProductImage`. The full form sends `gallery`, JSON rows in order: `{id, alt}` keeps a saved photo, `{alt}` takes
+    the next new file of `galleryFiles` (up to 12, each checked like any upload); photos left out are deleted, files
+    after commit. The product detail (admin and public) returns `gallery`. `brand` and `merchant` may be empty: no
+    brand, or sold by Bigstore itself (`merchant: "Bigstore"` out, `merchantId: null`). Such items are ordered with
+    no store and no commission, get no store notice and no payout.
   - **Media library** (`apps/media`, added after the spec): every image staff upload in `/admin` is kept once (by
     SHA-256) to pick again. `GET /api/admin/media/?q=&page=` (40 a page, newest first), `POST` multipart `file`
     (201, or 200 with the copy already there), `DELETE /api/admin/media/{id}/`, and `GET /api/admin/media/{id}/file/`

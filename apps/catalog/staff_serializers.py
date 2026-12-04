@@ -177,7 +177,7 @@ class AdminProductDetailSerializer(AdminProductSerializer):
 
     product_name = serializers.CharField(source="product.name")
     brand_id = serializers.SerializerMethodField()
-    merchant_id = serializers.CharField(source="product.merchant.slug")
+    merchant_id = serializers.SerializerMethodField()
     group = serializers.CharField(source="product.group_key")
     best_seller = serializers.BooleanField(source="product.best_seller")
     warranty = serializers.CharField(source="product.warranty")
@@ -186,12 +186,23 @@ class AdminProductDetailSerializer(AdminProductSerializer):
     in_the_box = serializers.JSONField(source="product.in_the_box")
     colours = serializers.SerializerMethodField()
     sizes = serializers.SerializerMethodField()
+    gallery = serializers.SerializerMethodField()
 
     class Meta(AdminProductSerializer.Meta):
         fields = [*AdminProductSerializer.Meta.fields, "product_name", "brand_id", "merchant_id", "group",
                   "best_seller", "warranty", "watermark", "specs", "in_the_box", "colours", "sku", "storage",
-                  "option", "listed", "sizes"]  # fmt: skip
+                  "option", "listed", "sizes", "gallery"]  # fmt: skip
         read_only_fields = fields
+
+    def get_merchant_id(self, obj) -> str | None:
+        return obj.product.merchant.slug if obj.product.merchant_id else None
+
+    def get_gallery(self, obj) -> list[dict]:
+        request = self.context.get("request")
+        return [
+            {"id": g.id, "alt": g.alt, "image": images.image_asset(g.image, g.alt, request, g.width, g.height)}
+            for g in obj.product.gallery.all()
+        ]
 
     def get_brand_id(self, obj) -> str | None:
         brand = Brand.objects.filter(name__iexact=obj.product.brand).first()
@@ -231,10 +242,33 @@ def _stock_field():
     return serializers.IntegerField(min_value=0, max_value=1_000_000, error_messages=msgs)
 
 
-def _by_slug(model, message, **filters):
+MAX_GALLERY = 12
+
+
+class GalleryRow(serializers.Serializer):
+    """One gallery photo in the order sent: {id, alt} keeps a saved one, {alt} (no id) takes the next new file."""
+
+    id = serializers.IntegerField(required=False)
+    alt = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+
+
+def gallery_files(request) -> list:
+    """The new gallery photos of a multipart form, each checked like any upload (PNG, JPG or WebP under 5 MB)."""
+    files = request.FILES.getlist("gallery_files") or request.FILES.getlist("galleryFiles")
+    field = UploadField("Upload a photo.")
+    out = []
+    for f in files:
+        try:
+            out.append(field.run_validation(f))
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"gallery": [f"{f.name}: {' '.join(map(str, exc.detail))}"]}) from exc
+    return out
+
+
+def _by_slug(model, message, **kwargs):
     return serializers.SlugRelatedField(
-        slug_field="slug", queryset=model.objects.filter(**filters),
-        error_messages={**_messages(message), "does_not_exist": message},
+        slug_field="slug", queryset=model.objects.all(),
+        error_messages={**_messages(message), "does_not_exist": message}, **kwargs,
     )  # fmt: skip
 
 
@@ -243,9 +277,9 @@ class ProductDetailsSerializer(serializers.Serializer):
     size of the product. Lists are JSON (JSON text in a multipart form)."""
 
     product_name = _text('Enter the product name without the size, like "Samsung Galaxy S25 Ultra".', 160)
-    brand = _by_slug(Brand, "Choose a brand.")
+    brand = _by_slug(Brand, "Choose a brand, or leave it empty.", required=False, allow_null=True)
     category = _by_slug(Category, "Choose a category.")
-    merchant = _by_slug(Merchant, "Choose the store that sells it.")
+    merchant = _by_slug(Merchant, "Choose a store, or leave it empty.", required=False, allow_null=True)
     group = serializers.CharField(max_length=40, required=False, allow_blank=True)
     best_seller = serializers.BooleanField(required=False)
     warranty = _text("Enter the warranty, like 1-year manufacturer warranty.", 120)
@@ -262,6 +296,7 @@ class ProductDetailsSerializer(serializers.Serializer):
     image = UploadField("Upload a product photo.")
     image_alt = _text("Describe the photo, like Samsung Galaxy S25 Ultra in Titanium Black.", 200)
     listed = serializers.BooleanField(required=False)
+    gallery = JSONListField(child=GalleryRow(), required=False, allow_empty=True, max_length=MAX_GALLERY)
 
     def validate(self, attrs):
         return {k: v.strip() if isinstance(v, str) else v for k, v in attrs.items()}

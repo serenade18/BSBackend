@@ -71,7 +71,7 @@ class AdminProductSerializer(serializers.ModelSerializer):
     brand = serializers.CharField(source="product.brand")
     category = serializers.CharField(source="product.category.slug")
     category_name = serializers.CharField(source="product.category.name")
-    merchant = serializers.CharField(source="product.merchant.name")
+    merchant = serializers.SerializerMethodField()
     status = serializers.CharField(source="product.status")
     image = serializers.SerializerMethodField()
 
@@ -80,6 +80,9 @@ class AdminProductSerializer(serializers.ModelSerializer):
         fields = ["id", "slug", "name", "brand", "category", "category_name", "merchant", "spec", "price",
                   "compare_at_price", "stock", "status", "image"]  # fmt: skip
         read_only_fields = fields
+
+    def get_merchant(self, obj) -> str:
+        return obj.product.merchant.name if obj.product.merchant_id else "Bigstore"
 
     def get_image(self, obj) -> dict | None:
         return images.image_asset(

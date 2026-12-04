@@ -58,7 +58,7 @@ def test_me_says_the_role_and_sections():
     client, _ = client_for("marketing")
     me = client.get("/api/admin/auth/me/").json()
     assert me["role"] == "marketing" and me["roleLabel"] == "Marketing"
-    assert me["sections"] == ["dashboard", "marketing", "media"]
+    assert me["sections"] == ["dashboard", "marketing", "news", "media"]
 
 
 def test_signup_code_makes_an_administrator(settings):

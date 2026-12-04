@@ -5,6 +5,7 @@ Shapes follow the frontend's src/lib/types.ts (HeroSlide, PromoBanner, CategoryT
 
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.text import slugify
 
 from apps.catalog.models import Category
 from apps.core.fields import UploadedImageField
@@ -175,11 +176,20 @@ class Brand(ImageModel):
 
 
 class NewsPost(ImageModel):
-    """A "Recent News" card. The home page shows the three newest."""
+    """A news post: its card on the home page (the three newest published) and its own page at /news/{slug}.
+
+    `body` is plain text, written like an information page's (see SitePage): blank lines separate paragraphs,
+    "## " starts a heading, "- " a list item and **double stars** make bold text.
+    """
 
     date = models.DateField()
     title = models.CharField(max_length=120)
+    slug = models.SlugField(
+        max_length=80, unique=True, blank=True, help_text="The web address: /news/{slug}. Blank: from the title"
+    )
     excerpt = models.CharField(max_length=200)
+    body = models.TextField(blank=True)
+    published = models.BooleanField(default=True, db_index=True, help_text="Drafts aren't shown on the store")
     background = models.CharField(max_length=7, validators=[hex_colour], help_text="Card colour, e.g. #EAF0F6")
     image = UploadedImageField(upload_to="content/news/", width_field="width", height_field="height")
     width = models.PositiveIntegerField(null=True, editable=False)
@@ -192,13 +202,23 @@ class NewsPost(ImageModel):
     def __str__(self):
         return self.title
 
+    def save(self, *args, **kwargs):
+        if not self.slug:  # made from the title, kept free of other posts' addresses
+            base = slugify(self.title)[:70].strip("-") or "post"
+            others = NewsPost.objects.exclude(pk=self.pk)
+            slug, n = base, 2
+            while others.filter(slug=slug).exists():
+                slug, n = f"{base}-{n}", n + 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
 
 # ---- Information pages and site details ----------------------------------------------------------------
 
 # Store routes a page's web address (/{slug}) must not hide
 RESERVED_PAGE_SLUGS = {
     "account", "admin", "api", "cart", "category", "checkout", "forgot-password", "login", "product", "register",
-    "reset-password", "search", "shop", "images", "media", "static", "_next",
+    "reset-password", "search", "shop", "images", "media", "static", "_next", "news",
 }  # fmt: skip
 
 

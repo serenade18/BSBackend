@@ -4,7 +4,7 @@
     <td width="64" style="padding:10px 12px 10px 0;border-bottom:1px solid #EAF0F6;vertical-align:top;">{% if item.image_url %}<img src="{{ item.image_url }}" alt="" width="56" style="display:block;width:56px;height:auto;border-radius:8px;">{% endif %}</td>
     <td style="padding:10px 0;border-bottom:1px solid #EAF0F6;vertical-align:top;">
       <strong>{{ item.name }}</strong>{% if item.variant_label %}<br><span style="color:#475467;">{{ item.variant_label }}</span>{% endif %}
-      <br><span style="color:#475467;">Qty {{ item.qty }}{% if show_merchant %} &middot; {{ item.merchant.name }}{% endif %}</span>
+      <br><span style="color:#475467;">Qty {{ item.qty }}{% if show_merchant %} &middot; {{ item.seller }}{% endif %}</span>
     </td>
     <td align="right" style="padding:10px 0;border-bottom:1px solid #EAF0F6;vertical-align:top;white-space:nowrap;">KES {{ item.line_total|intcomma }}</td>
   </tr>

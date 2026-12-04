@@ -4,9 +4,9 @@ from django.dispatch import receiver
 from apps.merchants.models import Merchant
 
 from . import cache
-from .models import Category, CategoryGroup, CategoryHeroImage, Product, ProductColour, ProductVariant
+from .models import Category, CategoryGroup, CategoryHeroImage, Product, ProductColour, ProductImage, ProductVariant
 
-WATCHED = (Category, CategoryGroup, CategoryHeroImage, Product, ProductVariant, ProductColour, Merchant)
+WATCHED = (Category, CategoryGroup, CategoryHeroImage, Product, ProductVariant, ProductColour, ProductImage, Merchant)
 
 
 @receiver(post_save)

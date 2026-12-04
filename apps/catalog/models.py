@@ -104,9 +104,12 @@ class Product(TimeStamped):
         COMING_SOON = "coming_soon", "Coming soon"
 
     name = models.CharField(max_length=160, help_text='"Samsung Galaxy S25 Ultra"')
-    brand = models.CharField(max_length=60)
+    brand = models.CharField(max_length=60, blank=True, help_text="Blank: no brand")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
-    merchant = models.ForeignKey(Merchant, on_delete=models.PROTECT, related_name="products")
+    merchant = models.ForeignKey(
+        Merchant, on_delete=models.PROTECT, related_name="products", null=True, blank=True,
+        help_text="The store that sells it. Blank: sold by Bigstore itself",
+    )  # fmt: skip
     group_key = models.SlugField(max_length=40, blank=True, help_text="One of the category's group keys")
     specs = models.JSONField(default=list, blank=True, help_text='[{"label": "Display", "value": "6.9\\" AMOLED"}, …]')
     in_the_box = models.JSONField(default=list, blank=True)
@@ -175,6 +178,27 @@ class ProductVariant(TimeStamped):
         super().clean()
         if self.compare_at_price is not None and self.compare_at_price <= self.price:
             raise ValidationError({"compare_at_price": "The original price must be more than the price."})
+
+    def save(self, *args, **kwargs):
+        reencode_if_new(self.image)
+        super().save(*args, **kwargs)
+
+
+class ProductImage(TimeStamped):
+    """A gallery photo of a product, shown after the size's own photo on the product page (every size)."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="gallery")
+    image = UploadedImageField(upload_to="catalog/gallery/", width_field="width", height_field="height")
+    width = models.PositiveIntegerField(null=True, editable=False)
+    height = models.PositiveIntegerField(null=True, editable=False)
+    alt = models.CharField(max_length=200, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return f"{self.product}: photo {self.sort_order + 1}"
 
     def save(self, *args, **kwargs):
         reencode_if_new(self.image)

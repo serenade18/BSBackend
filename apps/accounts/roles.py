@@ -60,11 +60,11 @@ CAN_READ: dict[str, set[str]] = {
 
 # What the /admin menu shows per role (the frontend hides the rest)
 SECTIONS: dict[str, list[str]] = {
-    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "marketing", "media",
-              "website", "reports", "messages", "staff"],
+    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "marketing", "news",
+              "media", "website", "reports", "messages", "staff"],
     R.ORDERS: ["dashboard", "orders", "customers", "payments", "messages"],
     R.CATALOGUE: ["dashboard", "products", "merchants", "media"],
-    R.MARKETING: ["dashboard", "marketing", "media"],
+    R.MARKETING: ["dashboard", "marketing", "news", "media"],
 }  # fmt: skip
 
 NOT_FOR_ROLE = "Your role can't open this. Ask an administrator."

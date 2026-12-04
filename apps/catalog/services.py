@@ -3,7 +3,7 @@
 Same behaviour as the frontend's mock src/lib/catalog.ts (getProduct, getRelated, …).
 """
 
-from django.db.models import Case, IntegerField, QuerySet, Value, When
+from django.db.models import Case, IntegerField, Q, QuerySet, Value, When
 
 from apps.merchants.models import Merchant
 
@@ -19,8 +19,8 @@ def visible_variants() -> QuerySet[ProductVariant]:
         ProductVariant.objects.filter(
             listed=True,
             product__status__in=VISIBLE_STATUSES,
-            product__merchant__status=Merchant.Status.APPROVED,
         )
+        .filter(Q(product__merchant__isnull=True) | Q(product__merchant__status=Merchant.Status.APPROVED))
         .select_related("product", "product__category", "product__merchant")
         .order_by("sort_order", "id")
     )
@@ -107,6 +107,11 @@ def full_specs(variant: ProductVariant) -> list[dict]:
 
 def in_the_box(variant: ProductVariant) -> list[str]:
     return list(variant.product.in_the_box) or [variant.name, "Manufacturer documentation"]
+
+
+def seller(variant: ProductVariant) -> str:
+    """The store that sells it, or Bigstore itself"""
+    return variant.product.merchant.name if variant.product.merchant_id else "Bigstore"
 
 
 def watermark(variant: ProductVariant) -> str:

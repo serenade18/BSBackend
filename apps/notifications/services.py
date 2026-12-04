@@ -168,7 +168,8 @@ def _summary(order: Order) -> dict:
 def _by_merchant(order: Order) -> dict:
     groups = defaultdict(list)
     for item in order.items.all():
-        groups[item.merchant].append(item)
+        if item.merchant_id:  # Bigstore's own items have no store to tell
+            groups[item.merchant].append(item)
     return groups
 
 

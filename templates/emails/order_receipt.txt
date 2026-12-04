@@ -2,7 +2,7 @@
 
 We've received your payment for order {{ order.number }}. The store is getting it ready, and we'll text you when it's on its way.
 
-{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }} ({{ item.merchant.name }})
+{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }} ({{ item.seller }})
 {% endfor %}
 Subtotal: KES {{ order.subtotal|intcomma }}{% if order.savings %}
 You saved: KES {{ order.savings|intcomma }}{% endif %}
