@@ -124,6 +124,12 @@
       "namedRegex": "^/admin/categories(?:/)?$"
     },
     {
+      "page": "/admin/configuration",
+      "regex": "^/admin/configuration(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/configuration(?:/)?$"
+    },
+    {
       "page": "/admin/customers",
       "regex": "^/admin/customers(?:/)?$",
       "routeKeys": {},
