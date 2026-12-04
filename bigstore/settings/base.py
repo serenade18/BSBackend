@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.adminapi",
     "apps.content",
+    "apps.media",
 ]
 
 MIDDLEWARE = [

@@ -110,6 +110,12 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     The same for the rest of the home page: `/api/admin/category-tiles/` (one tile per category; cut-outs under
     `…/{id}/images/` with a fixed `layout` the frontend knows), `/api/admin/brand-strip/` (names unique, any case) and
     `/api/admin/news-posts/` (no order view: newest date first).
+  - **Media library** (`apps/media`, added after the spec): every image staff upload in `/admin` is kept once (by
+    SHA-256) to pick again. `GET /api/admin/media/?q=&page=` (40 a page, newest first), `POST` multipart `file`
+    (201, or 200 with the copy already there), `DELETE /api/admin/media/{id}/`, and `GET /api/admin/media/{id}/file/`
+    for the bytes: picking copies the image into the item, since items delete their own files. Open to the admin,
+    catalogue and marketing roles (`media` area and menu section). Migration `media.0002` copied the images
+    uploaded before it.
   - Category pages pick their closing banner by its big words (FOLD WEEK, BIG SCREEN, BIG SAVE) in the frontend, so
     renaming one of those banners takes it off its category pages.
 

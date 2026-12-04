@@ -4,7 +4,7 @@ __pycache__/
 .env
 .pytest_cache/
 .ruff_cache/
-media/
+/media/
 staticfiles/
 .DS_Store
 

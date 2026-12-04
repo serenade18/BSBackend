@@ -15,6 +15,7 @@ EVERYONE = "everyone"  # signed-in staff of any role: their own session and the 
 ORDERS = "orders"
 CATALOGUE = "catalogue"
 MARKETING = "marketing"
+MEDIA = "media"  # the image library: whoever edits products or the home page picks images from it
 ADMIN = "admin"
 
 PREFIXES: dict[str, str] = {
@@ -35,6 +36,7 @@ PREFIXES: dict[str, str] = {
     "/api/admin/category-tiles/": MARKETING,
     "/api/admin/brand-strip/": MARKETING,
     "/api/admin/news-posts/": MARKETING,
+    "/api/admin/media/": MEDIA,
     "/api/admin/reports/": ADMIN,
     "/api/admin/settings/": ADMIN,
     "/api/admin/site/": ADMIN,
@@ -45,10 +47,10 @@ _ORDERED = sorted(PREFIXES.items(), key=lambda kv: len(kv[0]), reverse=True)
 
 # role -> areas it can change; READS: areas it can also look at
 CAN_CHANGE: dict[str, set[str]] = {
-    R.ADMIN: {EVERYONE, ORDERS, CATALOGUE, MARKETING, ADMIN},
+    R.ADMIN: {EVERYONE, ORDERS, CATALOGUE, MARKETING, MEDIA, ADMIN},
     R.ORDERS: {EVERYONE, ORDERS},
-    R.CATALOGUE: {EVERYONE, CATALOGUE},
-    R.MARKETING: {EVERYONE, MARKETING},
+    R.CATALOGUE: {EVERYONE, CATALOGUE, MEDIA},
+    R.MARKETING: {EVERYONE, MARKETING, MEDIA},
 }
 CAN_READ: dict[str, set[str]] = {
     R.ORDERS: {CATALOGUE},  # look up a product or store while answering a buyer
@@ -57,11 +59,11 @@ CAN_READ: dict[str, set[str]] = {
 
 # What the /admin menu shows per role (the frontend hides the rest)
 SECTIONS: dict[str, list[str]] = {
-    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "marketing", "website",
-              "reports", "messages", "staff"],
+    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "marketing", "media",
+              "website", "reports", "messages", "staff"],
     R.ORDERS: ["dashboard", "orders", "customers", "payments", "messages"],
-    R.CATALOGUE: ["dashboard", "products", "merchants"],
-    R.MARKETING: ["dashboard", "marketing"],
+    R.CATALOGUE: ["dashboard", "products", "merchants", "media"],
+    R.MARKETING: ["dashboard", "marketing", "media"],
 }  # fmt: skip
 
 NOT_FOR_ROLE = "Your role can't open this. Ask an administrator."
