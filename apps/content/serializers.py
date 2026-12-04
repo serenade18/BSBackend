@@ -103,6 +103,9 @@ ENTER_LINK = "Enter where the banner links to, like /product/galaxy-z-fold8."
 BAD_LINK = "Use a page on Bigstore, like /product/galaxy-z-fold8, a full https:// address, or # for no link."
 ENTER_IMAGE_ALT = "Type the text that's on the banner, for screen readers."
 UPLOAD_BANNER = "Upload the banner image."
+# The home page slider shows banners at 16:9 (cropping anything else) up to about 1370px wide, 2x on sharp screens
+HERO_MIN_SIZE = (1920, 1080)
+HERO_RATIO_SLACK = 0.02  # 2%: 1920 x 1080, 3200 x 1800 and 2732 x 1536 all pass
 UPLOAD_CUTOUT = "Upload the product cut-out for phones."
 ENTER_PRODUCT_ALT = "Describe the product in the cut-out, like TCL C645 QLED TV."
 CHOOSE_VARIANT = "Choose orange or navy."
@@ -175,6 +178,16 @@ class HeroSlideInputSerializer(serializers.Serializer):
 
     def validate_href(self, value):
         return _check_link(value)
+
+    def validate_image(self, value):
+        width, height = images.pixel_size(value)
+        min_w, min_h = HERO_MIN_SIZE
+        wide = abs(width / height - 16 / 9) <= 16 / 9 * HERO_RATIO_SLACK
+        if not wide or width < min_w or height < min_h:
+            raise serializers.ValidationError(
+                f"Use a 16:9 banner at least {min_w} × {min_h} pixels. This one is {width} × {height}."  # noqa: RUF001
+            )
+        return value
 
 
 class PromoBannerAdminSerializer(PromoBannerSerializer):

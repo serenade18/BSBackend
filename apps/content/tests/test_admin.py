@@ -54,13 +54,13 @@ def test_create_slide_goes_last_and_shows_on_home(admin_api, api):  # noqa: F811
     res = admin_api.post(
         SLIDES,
         {"title": " iPhone 17 Pro Max ", "href": "/product/iphone-17-pro-max", "imageAlt": "iPhone 17 Pro Max.",
-         "image": upload("iphone.jpg", fmt="JPEG", size=(64, 36))},
+         "image": upload("iphone.jpg", fmt="JPEG", size=(1920, 1080))},
         format="multipart",
     )  # fmt: skip
     assert res.status_code == 201, res.content
     body = res.json()
     assert (body["title"], body["active"], body["sortOrder"]) == ("iPhone 17 Pro Max", True, 1)
-    assert (body["image"]["width"], body["image"]["height"]) == (64, 36)
+    assert (body["image"]["width"], body["image"]["height"]) == (1920, 1080)
     assert [s["title"] for s in api.get("/api/home/").json()["heroSlides"]] == ["Existing", "iPhone 17 Pro Max"]
 
 
@@ -82,6 +82,23 @@ def test_create_slide_messages(admin_api):  # noqa: F811
     assert "href" in res.json()
 
 
+@pytest.mark.parametrize(
+    ("size", "ok"),
+    [((1920, 1080), True), ((2732, 1536), True), ((3200, 1800), True), ((1600, 900), False), ((1920, 1200), False),
+     ((2000, 1000), False)],
+)  # fmt: skip
+def test_slide_image_must_be_16_9_and_big_enough(admin_api, size, ok):  # noqa: F811
+    s = slide()
+    res = admin_api.patch(f"{SLIDES}{s.id}/", {"image": upload("b.jpg", fmt="JPEG", size=size)}, format="multipart")
+    if ok:
+        assert res.status_code == 200, res.content
+    else:
+        assert res.status_code == 400
+        assert res.json() == {
+            "image": [f"Use a 16:9 banner at least 1920 × 1080 pixels. This one is {size[0]} × {size[1]}."]  # noqa: RUF001
+        }
+
+
 @pytest.mark.parametrize("href", ["/", "/category/tablets", "#", "https://www.samsung.com/ke/"])
 def test_links_that_are_allowed(admin_api, href):  # noqa: F811
     s = slide()
@@ -96,10 +113,10 @@ def test_edit_hide_and_replace_image(admin_api, api, django_capture_on_commit_ca
     assert api.get("/api/home/").json()["heroSlides"] == []
 
     with django_capture_on_commit_callbacks(execute=True):
-        res = admin_api.patch(f"{SLIDES}{s.id}/", {"image": upload("new.png", size=(48, 27))}, format="multipart")
+        res = admin_api.patch(f"{SLIDES}{s.id}/", {"image": upload("new.png", size=(3200, 1800))}, format="multipart")
     assert res.status_code == 200
     s.refresh_from_db()
-    assert (s.width, s.height, s.active) == (48, 27, False)  # a multipart edit doesn't switch it back on
+    assert (s.width, s.height, s.active) == (3200, 1800, False)  # a multipart edit doesn't switch it back on
     assert not default_storage.exists(old)  # the replaced file is removed
 
 

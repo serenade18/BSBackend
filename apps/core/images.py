@@ -43,6 +43,16 @@ def validate_image(file) -> None:
     _read_format(file)
 
 
+def pixel_size(file) -> tuple[int, int]:
+    """(width, height) of an image that has already passed validate_image."""
+    file.seek(0)
+    try:
+        with Image.open(file) as img:
+            return img.size
+    finally:
+        file.seek(0)
+
+
 def reencode(file) -> ContentFile:
     """A fresh copy of the image in the same format, without metadata, named <stem>.<ext>."""
     validate_image(file)
