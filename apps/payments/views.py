@@ -2,7 +2,6 @@ import hmac
 import json
 import logging
 
-from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
@@ -13,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.phone import normalize_phone
+from apps.integrations import config
 from apps.orders import services as orders
 from apps.orders.models import Order
 from apps.orders.serializers import MPESA_PHONE, OrderSerializer
@@ -43,7 +43,7 @@ class SasaPayCallbackView(ProviderCallbackView):
     it is stored, and the payment is confirmed with SasaPay's status API."""
 
     def post(self, request, token):
-        expected = settings.SASAPAY_CALLBACK_TOKEN
+        expected = config.get("SASAPAY_CALLBACK_TOKEN")
         if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
             raise Http404
         body = request.data if isinstance(request.data, dict) else {}
@@ -132,7 +132,7 @@ class RetryPaymentView(APIView):
 
 
 def _fake_only():
-    if settings.PAYMENTS_BACKEND != "fake":
+    if config.get("PAYMENTS_BACKEND") != "fake":
         raise Http404
 
 

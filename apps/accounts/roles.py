@@ -42,6 +42,7 @@ PREFIXES: dict[str, str] = {
     "/api/admin/site/": ADMIN,
     "/api/admin/pages/": ADMIN,
     "/api/admin/staff/": ADMIN,
+    "/api/admin/integrations/": ADMIN,  # service keys: SasaPay, Paystack, Resend, Onfon, Google
 }
 _ORDERED = sorted(PREFIXES.items(), key=lambda kv: len(kv[0]), reverse=True)
 

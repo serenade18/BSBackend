@@ -116,6 +116,14 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     for the bytes: picking copies the image into the item, since items delete their own files. Open to the admin,
     catalogue and marketing roles (`media` area and menu section). Migration `media.0002` copied the images
     uploaded before it.
+  - **Settings & configuration** (`apps/integrations`, added after the spec): administrators set the service keys
+    in `/admin`: payment mode, SasaPay, Paystack, Resend (and whether email sends), Onfon (and whether texts send),
+    Google Analytics and Google sign-in. `GET /api/admin/integrations/` lists them by service with where each value
+    comes from (`admin`, `env` or `none`); secrets come back only masked (`••••1234`). `PATCH` takes
+    `{changes: [{key, value}]}` (empty or null clears the /admin value) and answers 400 `{detail, problems}`.
+    Code reads keys with `apps.integrations.config.get(NAME)`: the /admin value, else the setting from .env.
+    Secrets are stored encrypted with a key from `CONFIG_ENCRYPTION_KEY` or `SECRET_KEY`; if that changes they
+    fall back to .env and the page asks for them again. `/api/site/` carries `googleAnalyticsId`.
   - Category pages pick their closing banner by its big words (FOLD WEEK, BIG SCREEN, BIG SAVE) in the frontend, so
     renaming one of those banners takes it off its category pages.
 

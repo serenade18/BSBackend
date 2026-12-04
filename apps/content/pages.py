@@ -74,11 +74,17 @@ class SiteSerializer(serializers.ModelSerializer):
     """GET /api/site/: contact details, social links, the product Warranty tab text and the footer's page links."""
 
     pages = serializers.SerializerMethodField()
+    google_analytics_id = serializers.SerializerMethodField()
 
     class Meta:
         model = SiteSettings
         fields = ["tagline", "phone", "email", "whatsapp", "address", "opening_hours", "instagram_url", "facebook_url",
-                  "x_url", "tiktok_url", "warranty_text", "pages"]  # fmt: skip
+                  "x_url", "tiktok_url", "warranty_text", "pages", "google_analytics_id"]  # fmt: skip
+
+    def get_google_analytics_id(self, obj) -> str:
+        from apps.integrations import config
+
+        return config.get("GOOGLE_ANALYTICS_ID")
 
     def get_pages(self, obj) -> list[dict]:
         pages = SitePage.objects.filter(published=True).exclude(footer=SitePage.Footer.NONE)
