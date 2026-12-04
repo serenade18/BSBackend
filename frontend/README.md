@@ -1,7 +1,9 @@
 # Storefront build
 
-`dist/` holds the Next.js storefront (repo `bigstore-ecommerce`) built as a standalone Node server. It isn't
-committed: build it from the frontend repo.
+`dist/` holds the Next.js storefront (repo `bigstore-ecommerce`) built as a standalone Node server. It is
+committed, so this repo runs the site without the frontend repo: rebuild it from the frontend repo after every
+frontend change and commit it with the commit `BUILD_INFO.json` names. Its runtime cache
+(`dist/.next-standalone/cache/`) stays out of git.
 
 ## Build
 
