@@ -19,10 +19,10 @@ def slide(title="Galaxy Z Fold8", sort_order=0, **kwargs):
 
 def promo_form(**overrides):
     form = {
-        "variant": "orange", "href": "/product/tcl-55c645", "banner": upload("big.png", size=(270, 113)),
+        "variant": "orange", "href": "/product/tcl-55c645", "banner": upload("big.png", size=(2700, 1136)),
         "bannerAlt": "BIG SCREEN. TCL 55C645.", "kicker": "4K QLED · Google TV", "bigText1": "BIG",
         "bigText2": "SCREEN", "footnote": "From the TCL Official Store", "title": 'TCL 55C645 55"',
-        "heading": "Ksh62,700", "body": "4K HDR Pro.", "ctaLabel": "Shop", "product": upload("tv.png", size=(78, 48)),
+        "heading": "Ksh62,700", "body": "4K HDR Pro.", "ctaLabel": "Shop", "product": upload("tv.png", size=(780, 480)),
         "productAlt": "TCL C645 QLED TV",
     }  # fmt: skip
     form.update(overrides)
@@ -99,6 +99,37 @@ def test_slide_image_must_be_16_9_and_big_enough(admin_api, size, ok):  # noqa: 
         }
 
 
+@pytest.mark.parametrize(
+    ("banner", "product", "errors"),
+    [
+        ((2700, 1136), (526, 190), {}),
+        ((1350, 675), (300, 500), {}),
+        ((1200, 520), (780, 480), {"banner"}),
+        ((2700, 1500), (780, 480), {"banner"}),
+        ((2700, 1000), (400, 300), {"banner", "product"}),
+    ],
+)
+def test_promo_image_sizes(admin_api, banner, product, errors):  # noqa: F811
+    form = promo_form(banner=upload("b.png", size=banner), product=upload("p.png", size=product))
+    res = admin_api.post(PROMOS, form, format="multipart")
+    if not errors:
+        assert res.status_code == 201, res.content
+        return
+    assert res.status_code == 400
+    assert set(res.json()) == errors
+    if "banner" in errors:
+        w, h = banner
+        assert res.json()["banner"] == [
+            f"Use a wide banner at least 1350 pixels across, 2 to 2.6 times as wide as it is high, like 2700 × 1150."  # noqa: RUF001
+            f" This one is {w} × {h}."  # noqa: RUF001
+        ]
+    if "product" in errors:
+        w, h = product
+        assert res.json()["product"] == [
+            f"Use a cut-out at least 500 pixels on its longest side. This one is {w} × {h}."  # noqa: RUF001
+        ]
+
+
 @pytest.mark.parametrize("href", ["/", "/category/tablets", "#", "https://www.samsung.com/ke/"])
 def test_links_that_are_allowed(admin_api, href):  # noqa: F811
     s = slide()
@@ -147,7 +178,7 @@ def test_create_promo_and_messages(admin_api, api):  # noqa: F811
     assert res.status_code == 201, res.content
     body = res.json()
     assert (body["bigText"], body["variant"], body["sortOrder"]) == (["BIG", "SCREEN"], "orange", 0)
-    assert (body["banner"]["width"], body["product"]["alt"]) == (270, "TCL C645 QLED TV")
+    assert (body["banner"]["width"], body["product"]["alt"]) == (2700, "TCL C645 QLED TV")
     assert api.get("/api/home/").json()["promoBanners"][0]["title"] == 'TCL 55C645 55"'
 
     res = admin_api.post(PROMOS, promo_form(variant="pink", bigText1="", banner=None, product=None), format="multipart")

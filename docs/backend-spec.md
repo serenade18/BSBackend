@@ -104,7 +104,8 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     `PATCH/DELETE /api/admin/hero-slides/{id}/`, `PUT /api/admin/hero-slides/order/ {ids}`, and the same under
     `/api/admin/promo-banners/`. Create and edit take JSON or multipart (images: `image`; `banner` + `product`);
     promo big words are `bigText1`/`bigText2` in, `bigText` out. A hero slide's image must be 16:9 (within 2%) and at
-    least 1920 × 1080. Links must be `/…`, `https://…` or `#`. New items go
+    least 1920 × 1080; a promo `banner` at least 1350 wide and 2 to 2.6 times as wide as high, its
+    `product` cut-out at least 500 on its longest side. Links must be `/…`, `https://…` or `#`. New items go
     last; a reorder must list every id once. Replaced or deleted images are removed from storage after commit.
     The same for the rest of the home page: `/api/admin/category-tiles/` (one tile per category; cut-outs under
     `…/{id}/images/` with a fixed `layout` the frontend knows), `/api/admin/brand-strip/` (names unique, any case) and

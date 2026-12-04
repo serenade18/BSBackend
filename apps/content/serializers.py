@@ -106,6 +106,10 @@ UPLOAD_BANNER = "Upload the banner image."
 # The home page slider shows banners at 16:9 (cropping anything else) up to about 1370px wide, 2x on sharp screens
 HERO_MIN_SIZE = (1920, 1080)
 HERO_RATIO_SLACK = 0.02  # 2%: 1920 x 1080, 3200 x 1800 and 2732 x 1536 all pass
+# Promo banners show at their own shape up to 1350px wide; phones show the cut-out up to 230px high
+PROMO_MIN_WIDTH = 1350
+PROMO_RATIO = (2.0, 2.6)  # width / height: 2700 x 1136 to 2700 x 1190 today
+CUTOUT_MIN_SIDE = 500
 UPLOAD_CUTOUT = "Upload the product cut-out for phones."
 ENTER_PRODUCT_ALT = "Describe the product in the cut-out, like TCL C645 QLED TV."
 CHOOSE_VARIANT = "Choose orange or navy."
@@ -233,6 +237,24 @@ class PromoBannerInputSerializer(serializers.Serializer):
 
     def validate_href(self, value):
         return _check_link(value)
+
+    def validate_banner(self, value):
+        width, height = images.pixel_size(value)
+        low, high = PROMO_RATIO
+        if width < PROMO_MIN_WIDTH or not low <= width / height <= high:
+            raise serializers.ValidationError(
+                f"Use a wide banner at least {PROMO_MIN_WIDTH} pixels across, 2 to 2.6 times as wide as it is high,"
+                f" like 2700 × 1150. This one is {width} × {height}."  # noqa: RUF001
+            )
+        return value
+
+    def validate_product(self, value):
+        width, height = images.pixel_size(value)
+        if max(width, height) < CUTOUT_MIN_SIDE:
+            raise serializers.ValidationError(
+                f"Use a cut-out at least {CUTOUT_MIN_SIDE} pixels on its longest side. This one is {width} × {height}."  # noqa: RUF001
+            )
+        return value
 
     def validate(self, attrs):
         return {k: v.strip() if isinstance(v, str) and k != "href" else v for k, v in attrs.items()}
