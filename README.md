@@ -7,27 +7,29 @@ Django API for Bigstore Kenya. The build spec is in [docs/backend-spec.md](docs/
 With Docker:
 
 ```sh
-cd backend
-cp ../.env.example .env   # set DJANGO_SECRET_KEY
+cp .env.example .env      # set DJANGO_SECRET_KEY
 docker compose up         # http://localhost:8000/api/health/ and /api/docs/
 ```
 
 Without Docker (Python 3.12+, Postgres and Redis running):
 
 ```sh
-python -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
-cd backend
-cp ../.env.example .env   # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH_COOKIE_SECURE=false
-../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py seed_catalog   # stores, categories and the 44 products with images
-../.venv/bin/python manage.py seed_content   # home page: hero slides, tiles, promos, brands, news
-../.venv/bin/python manage.py runserver
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+cp .env.example .env      # set DJANGO_SECRET_KEY, DATABASE_URL, REDIS_URL, AUTH_COOKIE_SECURE=false
+.venv/bin/python manage.py migrate        # on an empty database this also fills in the store (below)
+.venv/bin/python manage.py runsite        # the store and the API on http://127.0.0.1:8000
 ```
+
+`migrate` fills an empty database with the store from `fixtures/` (content migration 0006): the official stores,
+categories, the 44 products with images, and the home page (hero slides, tiles, promo banners and where they show,
+brands, news). It runs once per database and skips one that already has categories. `seed_catalog` and
+`seed_content` load the same files again, updating text without replacing images staff uploaded.
 
 ## Storefront build
 
 `frontend/dist/` can hold the Next.js storefront built as a standalone Node server that serves its own static
-files: `npm run build:backend` in `bigstore-ecommerce`, then `frontend/run.sh`. See [frontend/README.md](frontend/README.md).
+files: `NEXT_PUBLIC_API_URL= npm run build:backend` in `bigstore-ecommerce`, then `python manage.py runsite`
+(store and API on one address) or `frontend/run.sh`. See [frontend/README.md](frontend/README.md).
 
 ## Deploy
 
@@ -36,10 +38,9 @@ Staging on DigitalOcean App Platform: [docs/deploy-digitalocean.md](docs/deploy-
 ## Checks
 
 ```sh
-cd backend
-../.venv/bin/ruff check .
-../.venv/bin/pytest
-../.venv/bin/python manage.py spectacular --file /tmp/schema.yml --validate
+.venv/bin/ruff check .
+.venv/bin/pytest
+.venv/bin/python manage.py spectacular --file /tmp/schema.yml --validate
 ```
 
 ## Apps built so far

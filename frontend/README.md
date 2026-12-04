@@ -18,7 +18,19 @@ NEXT_PUBLIC_API_URL= npm run build:backend   # same address as the API (staging.
   If it isn't, those pages start empty and fill in on their first 5-minute refresh.
 - `BACKEND_FRONTEND_DIR` changes the destination (default `../BSBackend/frontend/dist`).
 
-## Run
+## Run with Django (one address)
+
+```sh
+python manage.py runsite        # http://127.0.0.1:8000/ is the store, /api/ the API
+```
+
+`runsite` starts `dist/server.js` on `STOREFRONT_URL` (development default `http://127.0.0.1:3001`) and then
+`runserver`. Django passes every path that isn't `/api/` or `/media/` to the store (`apps/core/storefront.py`),
+so build it with `NEXT_PUBLIC_API_URL=` (empty) and the browser calls the API on the same address. Plain
+`runserver` does the same if the store is already running. Leave `STOREFRONT_URL` empty where a proxy in front
+routes the paths itself (staging).
+
+## Run on its own
 
 ```sh
 API_INTERNAL_URL=http://127.0.0.1:8000 frontend/run.sh   # http://0.0.0.0:3000

@@ -4,12 +4,12 @@ __pycache__/
 .env
 .pytest_cache/
 .ruff_cache/
-backend/media/
-backend/staticfiles/
+/media/
+staticfiles/
 .DS_Store
 
 # Celery beat's local schedule (celery -B)
-backend/celerybeat-schedule*
+celerybeat-schedule*
 # Redis snapshot when redis-server runs from the repo
 dump.rdb
 
