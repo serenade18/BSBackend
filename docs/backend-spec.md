@@ -110,12 +110,31 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
     The same for the rest of the home page: `/api/admin/category-tiles/` (one tile per category; cut-outs under
     `…/{id}/images/` with a fixed `layout` the frontend knows), `/api/admin/brand-strip/` (names unique, any case) and
     `/api/admin/news-posts/` (no order view: newest date first).
+  - **News pages** (added after the spec): a news post also has a `slug` (made from the title when empty, unique),
+    a plain-text `body` (written like an information page) and `published` (default on). Public:
+    `GET /api/news/` (published, newest first) and `GET /api/news/{slug}/` (with `body`; drafts are 404). The home
+    page shows the three newest published. In /admin the posts have their own **News** menu (section `news`, for
+    administrators and marketing).
+  - **Product gallery, optional brand and store** (added after the spec): a product (every size) has extra photos,
+    `ProductImage`. The full form sends `gallery`, JSON rows in order: `{id, alt}` keeps a saved photo, `{alt}` takes
+    the next new file of `galleryFiles` (up to 12, each checked like any upload); photos left out are deleted, files
+    after commit. The product detail (admin and public) returns `gallery`. `brand` and `merchant` may be empty: no
+    brand, or sold by Bigstore itself (`merchant: "Bigstore"` out, `merchantId: null`). Such items are ordered with
+    no store and no commission, get no store notice and no payout.
   - **Media library** (`apps/media`, added after the spec): every image staff upload in `/admin` is kept once (by
     SHA-256) to pick again. `GET /api/admin/media/?q=&page=` (40 a page, newest first), `POST` multipart `file`
     (201, or 200 with the copy already there), `DELETE /api/admin/media/{id}/`, and `GET /api/admin/media/{id}/file/`
     for the bytes: picking copies the image into the item, since items delete their own files. Open to the admin,
     catalogue and marketing roles (`media` area and menu section). Migration `media.0002` copied the images
     uploaded before it.
+  - **Settings & configuration** (`apps/integrations`, added after the spec): administrators set the service keys
+    in `/admin`: payment mode, SasaPay, Paystack, Resend (and whether email sends), Onfon (and whether texts send),
+    Google Analytics and Google sign-in. `GET /api/admin/integrations/` lists them by service with where each value
+    comes from (`admin`, `env` or `none`); secrets come back only masked (`••••1234`). `PATCH` takes
+    `{changes: [{key, value}]}` (empty or null clears the /admin value) and answers 400 `{detail, problems}`.
+    Code reads keys with `apps.integrations.config.get(NAME)`: the /admin value, else the setting from .env.
+    Secrets are stored encrypted with a key from `CONFIG_ENCRYPTION_KEY` or `SECRET_KEY`; if that changes they
+    fall back to .env and the page asks for them again. `/api/site/` carries `googleAnalyticsId`.
   - Category pages pick their closing banner by its big words (FOLD WEEK, BIG SCREEN, BIG SAVE) in the frontend, so
     renaming one of those banners takes it off its category pages.
 

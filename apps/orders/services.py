@@ -267,7 +267,7 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
                 order=order,
                 variant=v,
                 merchant=v.product.merchant,
-                commission_rate=v.product.merchant.commission_rate,
+                commission_rate=v.product.merchant.commission_rate if v.product.merchant_id else 0,
                 name=_display_name(v),
                 variant_label=line["variant"],
                 price=v.price,

@@ -16,10 +16,10 @@ import base64
 import logging
 
 import httpx
-from django.conf import settings
 from django.core.cache import cache
 
 from apps.core.phone import mask
+from apps.integrations import config
 
 from .base import TIMEOUT, ProviderError, StartResult, StatusResult
 
@@ -59,7 +59,7 @@ def _pick(data: dict, *names, default=None):
 
 class SasaPay:
     def __init__(self, client: httpx.Client | None = None):
-        self.base = settings.SASAPAY_BASE_URL.rstrip("/")
+        self.base = config.get("SASAPAY_BASE_URL").rstrip("/")
         self.client = client or httpx.Client(timeout=TIMEOUT)
 
     # ---- auth -------------------------------------------------------------------------------
@@ -68,7 +68,9 @@ class SasaPay:
         cached = cache.get(TOKEN_CACHE_KEY)
         if cached:
             return cached
-        basic = base64.b64encode(f"{settings.SASAPAY_CLIENT_ID}:{settings.SASAPAY_CLIENT_SECRET}".encode()).decode()
+        basic = base64.b64encode(
+            f"{config.get('SASAPAY_CLIENT_ID')}:{config.get('SASAPAY_CLIENT_SECRET')}".encode()
+        ).decode()
         try:
             res = self.client.get(f"{self.base}{TOKEN_PATH}", headers={"Authorization": f"Basic {basic}"})
             data = res.json()
@@ -91,8 +93,8 @@ class SasaPay:
     # ---- payment prompt -----------------------------------------------------------------------
     def request_payment(self, payment, callback_url: str) -> StartResult:
         body = {
-            "MerchantCode": settings.SASAPAY_MERCHANT_CODE,
-            "NetworkCode": settings.SASAPAY_MPESA_NETWORK_CODE,
+            "MerchantCode": config.get("SASAPAY_MERCHANT_CODE"),
+            "NetworkCode": config.get("SASAPAY_MPESA_NETWORK_CODE"),
             "PhoneNumber": payment.phone,
             "TransactionDesc": f"Bigstore order {payment.order.number}",
             "AccountReference": payment.reference,
@@ -113,7 +115,7 @@ class SasaPay:
 
     # ---- final status ----------------------------------------------------------------------------
     def check_status(self, payment) -> StatusResult:
-        body = {"merchantCode": settings.SASAPAY_MERCHANT_CODE, "checkoutRequestId": payment.provider_request_id}
+        body = {"merchantCode": config.get("SASAPAY_MERCHANT_CODE"), "checkoutRequestId": payment.provider_request_id}
         code, data = self._post(STATUS_PATH, body)
         detail = data.get("data") if isinstance(data.get("data"), dict) else data
         result_code = str(_pick(detail, "ResultCode", "resultCode", default=""))

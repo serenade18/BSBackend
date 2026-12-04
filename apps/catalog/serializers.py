@@ -48,7 +48,7 @@ class ProductSerializer(serializers.ModelSerializer):
     storage = serializers.SerializerMethodField()
     option = serializers.SerializerMethodField()
     group = serializers.SerializerMethodField()
-    merchant = serializers.CharField(source="product.merchant.name")
+    merchant = serializers.SerializerMethodField()
     coming_soon = serializers.SerializerMethodField()
     in_stock = serializers.SerializerMethodField()
 
@@ -76,6 +76,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_group(self, obj) -> str | None:
         return obj.product.group_key or None
+
+    def get_merchant(self, obj) -> str:
+        return services.seller(obj)
 
     def get_coming_soon(self, obj) -> bool:
         return services.is_coming_soon(obj)
@@ -109,11 +112,12 @@ class ProductDetailSerializer(ProductSerializer):
     warranty = serializers.CharField(source="product.warranty")
     watermark = serializers.SerializerMethodField()
     related = serializers.SerializerMethodField()
+    gallery = serializers.SerializerMethodField()
 
     class Meta(ProductSerializer.Meta):
         fields = [
             *ProductSerializer.Meta.fields,
-            "storage_options", "colours", "specs", "in_the_box", "warranty", "watermark", "related",
+            "storage_options", "colours", "specs", "in_the_box", "warranty", "watermark", "related", "gallery",
         ]  # fmt: skip
 
     @extend_schema_field(StorageOptionSerializer(many=True))
@@ -133,6 +137,11 @@ class ProductDetailSerializer(ProductSerializer):
 
     def get_watermark(self, obj) -> str:
         return services.watermark(obj)
+
+    def get_gallery(self, obj) -> list[dict]:
+        """More photos of the product, after this size's own photo"""
+        request = self.context.get("request")
+        return [_image(request, g.image, g.alt or obj.image_alt, g.width, g.height) for g in obj.product.gallery.all()]
 
     @extend_schema_field(ProductSerializer(many=True))
     def get_related(self, obj):

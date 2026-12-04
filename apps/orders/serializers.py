@@ -132,7 +132,7 @@ class OrderSerializer(serializers.ModelSerializer):
                 "variant": i.variant_label,
                 "qty": i.qty,
                 "price": i.price,
-                "merchant": i.merchant.name,
+                "merchant": i.seller,
                 "image": i.image_url,
             }
             for i in obj.items.all()

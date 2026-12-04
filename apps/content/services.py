@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch, QuerySet
+from django.utils.text import slugify
 
 from apps.catalog import services as catalog
 
@@ -20,7 +21,7 @@ def home() -> dict[str, QuerySet | list]:
         ),
         "best_sellers": catalog.list_variants(best_seller=True),
         "brands": Brand.objects.all(),
-        "news_posts": NewsPost.objects.all()[:NEWS_ON_HOME],
+        "news_posts": NewsPost.objects.filter(published=True)[:NEWS_ON_HOME],
     }
 
 
@@ -175,12 +176,31 @@ def _check_brand_name(name: str, exclude: Brand | None = None) -> None:
         raise ValidationError({"name": [BRAND_TAKEN]})
 
 
+NEWS_SLUG_TAKEN = "Another news post already uses this web address."
+
+
+def _news_slug(post: NewsPost, fields: dict) -> None:
+    """A typed web address must be free; an empty one is made from the title when saved (NewsPost.save)."""
+    if fields.get("slug"):
+        fields["slug"] = slugify(fields["slug"])
+        others = NewsPost.objects.exclude(pk=post.pk) if post.pk else NewsPost.objects.all()
+        if others.filter(slug=fields["slug"]).exists():
+            raise ValidationError({"slug": [NEWS_SLUG_TAKEN]})
+
+
 def create_news_post(*, image, **fields) -> NewsPost:
-    return _save(NewsPost(), {"image": image}, fields)
+    post = NewsPost()
+    _news_slug(post, fields)
+    return _save(post, {"image": image}, fields)
 
 
 def update_news_post(post: NewsPost, *, image=None, **fields) -> NewsPost:
+    _news_slug(post, fields)
     return _save(post, {"image": image}, fields)
+
+
+def published_news() -> QuerySet[NewsPost]:
+    return NewsPost.objects.filter(published=True)
 
 
 def _next_position_in(qs) -> int:

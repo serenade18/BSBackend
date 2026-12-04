@@ -49,6 +49,8 @@ def _earnings(items) -> dict[int, dict]:
     """merchant pk -> {sales, commission}"""
     out: dict[int, dict] = {}
     for item in items.select_related(None).only("merchant_id", "price", "qty", "commission_rate"):
+        if item.merchant_id is None:
+            continue  # sold by Bigstore itself: nothing to pay out
         row = out.setdefault(item.merchant_id, {"sales": 0, "commission": 0})
         row["sales"] += item.line_total
         row["commission"] += _commission(item.line_total, item.commission_rate)

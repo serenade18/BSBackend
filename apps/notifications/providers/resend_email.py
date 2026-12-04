@@ -5,6 +5,8 @@ import resend
 from django.conf import settings
 from resend import exceptions as resend_errors
 
+from apps.integrations import config
+
 from .base import SendError
 
 TRANSIENT = (resend_errors.RateLimitError, resend_errors.ApplicationError)
@@ -12,9 +14,9 @@ TRANSIENT = (resend_errors.RateLimitError, resend_errors.ApplicationError)
 
 class ResendEmail:
     def send(self, to: str, subject: str, html: str, text: str, idempotency_key: str) -> str:
-        resend.api_key = settings.RESEND_API_KEY
+        resend.api_key = config.get("RESEND_API_KEY")
         params = {
-            "from": settings.RESEND_FROM,
+            "from": config.get("RESEND_FROM"),
             "to": [to],
             "subject": subject,
             "html": html,

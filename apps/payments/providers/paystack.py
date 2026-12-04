@@ -6,7 +6,8 @@ import hmac
 import logging
 
 import httpx
-from django.conf import settings
+
+from apps.integrations import config
 
 from .base import TIMEOUT, ProviderError, StartResult, StatusResult
 
@@ -18,16 +19,16 @@ INIT_FAILED = "We couldn't open the card payment page. Try again in a moment."
 
 def valid_signature(raw_body: bytes, signature: str | None) -> bool:
     """x-paystack-signature = HMAC-SHA512 of the raw body with the secret key (constant-time compare)."""
-    if not signature or not settings.PAYSTACK_SECRET_KEY:
+    if not signature or not config.get("PAYSTACK_SECRET_KEY"):
         return False
-    expected = hmac.new(settings.PAYSTACK_SECRET_KEY.encode(), raw_body, hashlib.sha512).hexdigest()
+    expected = hmac.new(config.get("PAYSTACK_SECRET_KEY").encode(), raw_body, hashlib.sha512).hexdigest()
     return hmac.compare_digest(expected, signature)
 
 
 class Paystack:
     def __init__(self, client: httpx.Client | None = None):
         self.client = client or httpx.Client(timeout=TIMEOUT)
-        self.headers = {"Authorization": f"Bearer {settings.PAYSTACK_SECRET_KEY}"}
+        self.headers = {"Authorization": f"Bearer {config.get('PAYSTACK_SECRET_KEY')}"}
 
     def initialize(self, payment, email: str, callback_url: str) -> StartResult:
         body = {

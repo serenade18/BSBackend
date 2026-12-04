@@ -87,7 +87,10 @@ class OrderItem(TimeStamped):
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT, related_name="+")
-    merchant = models.ForeignKey(Merchant, on_delete=models.PROTECT, related_name="order_items")
+    merchant = models.ForeignKey(
+        Merchant, on_delete=models.PROTECT, related_name="order_items", null=True, blank=True,
+        help_text="Blank: sold by Bigstore itself (no store payout)",
+    )  # fmt: skip
     # Copies, so the order reads the same if the product changes later
     name = models.CharField(max_length=160)
     variant_label = models.CharField(max_length=120, blank=True)
@@ -109,6 +112,11 @@ class OrderItem(TimeStamped):
     @property
     def line_total(self) -> int:
         return self.price * self.qty
+
+    @property
+    def seller(self) -> str:
+        """The store's name, or Bigstore for items it sells itself."""
+        return self.merchant.name if self.merchant_id else "Bigstore"
 
 
 class OrderEvent(models.Model):

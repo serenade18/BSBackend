@@ -15,6 +15,7 @@ from apps.catalog.staff_serializers import (
     ProductCreateSerializer,
     ProductDetailsSerializer,
     SizeCreateSerializer,
+    gallery_files,
 )
 from apps.core.pagination import Standard
 
@@ -102,7 +103,7 @@ class AdminProductListView(AdminAPIView):
         """A new product and its first size (multipart for the photo)."""
         data = ProductCreateSerializer(data=_form(request))
         data.is_valid(raise_exception=True)
-        variant = staff.create_product(**data.validated_data)
+        variant = staff.create_product(**data.validated_data, gallery_files=gallery_files(request))
         return Response(_detail(request, variant.slug), status=status.HTTP_201_CREATED)
 
 
@@ -151,7 +152,7 @@ class AdminProductDetailView(AdminAPIView):
             if basic.validated_data:
                 services.update_product(variant, basic.to_edit())
             if details.validated_data:
-                variant = staff.update_details(variant, **details.validated_data)
+                variant = staff.update_details(variant, **details.validated_data, gallery_files=gallery_files(request))
         variant.refresh_from_db()
         return Response(_detail(request, variant.slug))
 

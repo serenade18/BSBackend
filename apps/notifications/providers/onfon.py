@@ -6,7 +6,8 @@ the JSON body (and an AccessKey header if the account needs one). ErrorCode 0 / 
 """
 
 import httpx
-from django.conf import settings
+
+from apps.integrations import config
 
 from .base import TIMEOUT, SendError
 
@@ -20,17 +21,17 @@ class OnfonSms:
 
     def send(self, phone: str, text: str) -> str:
         headers = {"Content-Type": "application/json"}
-        if settings.ONFON_ACCESS_KEY:
-            headers["AccessKey"] = settings.ONFON_ACCESS_KEY
+        if config.get("ONFON_ACCESS_KEY"):
+            headers["AccessKey"] = config.get("ONFON_ACCESS_KEY")
         body = {
-            "SenderId": settings.ONFON_SENDER_ID,
+            "SenderId": config.get("ONFON_SENDER_ID"),
             "IsUnicode": False,
             "IsFlash": False,
             "MessageParameters": [{"Number": phone, "Text": text}],
-            "ApiKey": settings.ONFON_API_KEY,
-            "ClientId": settings.ONFON_CLIENT_ID,
+            "ApiKey": config.get("ONFON_API_KEY"),
+            "ClientId": config.get("ONFON_CLIENT_ID"),
         }
-        url = f"{settings.ONFON_BASE_URL.rstrip('/')}/SendBulkSMS"
+        url = f"{config.get('ONFON_BASE_URL').rstrip('/')}/SendBulkSMS"
         try:
             res = self.client.post(url, json=body, headers=headers)
         except httpx.HTTPError as exc:

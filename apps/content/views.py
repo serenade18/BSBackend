@@ -18,6 +18,8 @@ from .serializers import (
     HeroSlideAdminSerializer,
     HeroSlideInputSerializer,
     HomeSerializer,
+    NewsPostAdminSerializer,
+    NewsPostDetailSerializer,
     NewsPostInputSerializer,
     NewsPostSerializer,
     PromoBannerAdminSerializer,
@@ -36,6 +38,25 @@ class HomeView(PublicView):
     @cached
     def get(self, request):
         return Response(HomeSerializer(services.home(), context={"request": request}).data)
+
+
+@extend_schema(tags=["content"])
+class NewsListView(PublicView):
+    """Every published news post, newest first (the /news page)."""
+
+    @extend_schema(responses={200: NewsPostSerializer(many=True)})
+    def get(self, request):
+        return Response(NewsPostSerializer(services.published_news(), many=True, context={"request": request}).data)
+
+
+@extend_schema(tags=["content"])
+class NewsDetailView(PublicView):
+    """One published news post, with its text (/news/{slug})."""
+
+    @extend_schema(responses={200: NewsPostDetailSerializer})
+    def get(self, request, slug):
+        post = get_object_or_404(services.published_news(), slug=slug)
+        return Response(NewsPostDetailSerializer(post, context={"request": request}).data)
 
 
 # ---- /admin: staff edit the home page content -------------------------------------------------------------
@@ -115,7 +136,7 @@ AdminBrandListView, AdminBrandDetailView, AdminBrandOrderView = _staff_views(
 )  # fmt: skip
 # News posts are ordered by date (newest first), so they have no order view
 AdminNewsPostListView, AdminNewsPostDetailView, _ = _staff_views(
-    NewsPost, NewsPostSerializer, NewsPostInputSerializer,
+    NewsPost, NewsPostAdminSerializer, NewsPostInputSerializer,
     services.create_news_post, services.update_news_post, "admin content",
 )  # fmt: skip
 

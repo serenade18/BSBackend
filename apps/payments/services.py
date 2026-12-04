@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.integrations import config
 from apps.orders import services as orders
 from apps.orders.models import Order, OrderStatus
 
@@ -45,7 +46,7 @@ def reference_for(order: Order) -> str:
 
 
 def sasapay_callback_url() -> str:
-    return f"{settings.API_BASE_URL.rstrip('/')}/api/payments/sasapay/callback/{settings.SASAPAY_CALLBACK_TOKEN}/"
+    return f"{settings.API_BASE_URL.rstrip('/')}/api/payments/sasapay/callback/{config.get('SASAPAY_CALLBACK_TOKEN')}/"
 
 
 def paystack_callback_url(order: Order) -> str:

@@ -10,6 +10,7 @@ from apps.core.tests.images import upload
 from apps.merchants.models import Merchant
 from apps.merchants.tests.factories import MerchantFactory
 from apps.orders.models import Order, OrderItem
+from apps.orders.tests.conftest import checkout
 
 from .factories import CategoryFactory, GroupFactory, ProductFactory, VariantFactory
 
@@ -227,9 +228,9 @@ def test_create_product_messages(admin_api, catalogue):  # noqa: F811
     res = admin_api.post(PRODUCTS, {"brand": "nope", "price": "-1"}, format="multipart")
     errors = res.json()
     assert errors["productName"] == ['Enter the product name without the size, like "Samsung Galaxy S25 Ultra".']
-    assert errors["brand"] == ["Choose a brand."]
+    assert errors["brand"] == ["Choose a brand, or leave it empty."]
     assert errors["category"] == ["Choose a category."]
-    assert errors["merchant"] == ["Choose the store that sells it."]
+    assert "merchant" not in errors  # optional: Bigstore sells it
     assert errors["price"] == ["Enter a price in Ksh."]
     assert errors["image"] == ["Upload a product photo."]
     bad = admin_api.post(PRODUCTS, product_form(group="budget", compareAtPrice="100"), format="multipart").json()
@@ -238,6 +239,46 @@ def test_create_product_messages(admin_api, catalogue):  # noqa: F811
     assert bad == {"compareAtPrice": ["The original price must be higher than the price, or leave it empty."]}
     taken = admin_api.post(PRODUCTS, product_form(slug="galaxy-s25-ultra-256", group=""), format="multipart").json()
     assert taken == {"slug": ["Another product already uses this web address."]}
+
+
+def test_product_without_brand_or_store_is_sold_by_bigstore(admin_api, api, catalogue):  # noqa: F811
+    res = admin_api.post(PRODUCTS, product_form(brand="", merchant="", group=""), format="multipart")
+    assert res.status_code == 201, res.json()
+    p = res.json()
+    assert (p["brand"], p["merchant"], p["merchantId"], p["brandId"]) == ("", "Bigstore", None, None)
+    card = api.get(f"/api/products/{p['slug']}/").json()
+    assert card["merchant"] == "Bigstore"
+    # And it can be bought: the order item has no store and no commission
+    variant = ProductVariant.objects.get(slug=p["slug"])
+    order = api.post("/api/orders/", checkout((variant, 1, "256GB")), format="json")
+    assert order.status_code == 201, order.json()
+    item = OrderItem.objects.get(order__number=order.json()["number"])
+    assert (item.merchant_id, item.commission_rate, item.seller) == (None, 0, "Bigstore")
+
+
+def test_gallery_add_reorder_and_remove(admin_api, api, catalogue, django_capture_on_commit_callbacks):  # noqa: F811
+    form = product_form(gallery='[{"alt": "Back"}, {"alt": "Side"}]')
+    form["galleryFiles"] = [upload("back.png", size=(30, 30)), upload("side.png", size=(30, 30))]
+    p = admin_api.post(PRODUCTS, form, format="multipart").json()
+    assert [g["alt"] for g in p["gallery"]] == ["Back", "Side"]
+    back, side = p["gallery"]
+    shown = api.get(f"/api/products/{p['slug']}/").json()["gallery"]
+    assert [g["alt"] for g in shown] == ["Back", "Side"]
+
+    # Swap them, drop Back, add one: Back's file goes once the save commits
+    rows = f'[{{"id": {side["id"]}, "alt": "Left side"}}, {{"alt": "Box"}}]'
+    with django_capture_on_commit_callbacks(execute=True):
+        res = admin_api.patch(
+            f"{PRODUCTS}{p['slug']}/", {"gallery": rows, "galleryFiles": [upload("box.png", size=(30, 30))]},
+            format="multipart",
+        )  # fmt: skip
+    assert res.status_code == 200, res.json()
+    assert [g["alt"] for g in res.json()["gallery"]] == ["Left side", "Box"]
+    gone = back["image"]["src"].split("/media/", 1)[-1]
+    assert not default_storage.exists(gone)
+
+    bad = admin_api.patch(f"{PRODUCTS}{p['slug']}/", {"gallery": '[{"alt": "x"}]'}, format="multipart")
+    assert bad.json() == {"gallery": ["A new gallery photo didn't arrive. Add it again."]}
 
 
 def test_full_edit_moves_family_fields_for_every_size(admin_api, catalogue, django_capture_on_commit_callbacks):  # noqa: F811
@@ -259,7 +300,7 @@ def test_full_edit_moves_family_fields_for_every_size(admin_api, catalogue, djan
     assert not default_storage.exists(old_image)
     # basic and full-form errors come back together
     res = admin_api.patch(f"{PRODUCTS}galaxy-s25-ultra-256/", {"price": "x", "brand": "nope"}, format="json")
-    assert res.json() == {"brand": ["Choose a brand."], "price": ["Enter a price in Ksh."]}
+    assert res.json() == {"brand": ["Choose a brand, or leave it empty."], "price": ["Enter a price in Ksh."]}
 
 
 def test_add_size_copies_the_photo(admin_api, catalogue):  # noqa: F811

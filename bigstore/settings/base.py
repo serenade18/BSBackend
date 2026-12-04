@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.adminapi",
     "apps.content",
     "apps.media",
+    "apps.integrations",
 ]
 
 MIDDLEWARE = [
@@ -262,6 +263,14 @@ ONFON_ACCESS_KEY = env("ONFON_ACCESS_KEY", default="")  # only if the Onfon acco
 EMAIL_BACKEND_NAME = env("EMAIL_BACKEND_NAME", default="console")  # console | resend
 RESEND_API_KEY = env("RESEND_API_KEY", default="")
 RESEND_FROM = env("RESEND_FROM", default="Bigstore <orders@bigstore.co.ke>")
+
+# ---- Google ------------------------------------------------------------------------------------
+# These and the keys above can also be set in /admin (Settings & configuration), which wins over .env
+
+GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", default="")
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
+CONFIG_ENCRYPTION_KEY = env("CONFIG_ENCRYPTION_KEY", default="")  # encrypts keys saved in /admin; else SECRET_KEY
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@bigstore.co.ke")
 
 # ---- Logging -------------------------------------------------------------------------
