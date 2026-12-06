@@ -13,6 +13,4 @@ celerybeat-schedule*
 # Redis snapshot when redis-server runs from the repo
 dump.rdb
 
-# Storefront build (made by bigstore-ecommerce: npm run build:backend)
-# The storefront build is tracked (frontend/README.md); its runtime image cache is not
-frontend/dist/.next-standalone/cache/
+
