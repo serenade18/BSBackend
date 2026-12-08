@@ -56,6 +56,7 @@
       "formats": [
         "image/webp"
       ],
+      "maximumResponseBody": 50000000,
       "dangerouslyAllowSVG": false,
       "contentSecurityPolicy": "script-src 'none'; frame-src 'none'; sandbox;",
       "contentDispositionType": "attachment",
@@ -65,8 +66,15 @@
           "hostname": "cdn-upload.hyperzod.app"
         },
         {
-          "protocol": "https",
-          "hostname": "staging.bigstore.co.ke",
+          "protocol": "http",
+          "hostname": "localhost",
+          "port": "8000",
+          "pathname": "/**"
+        },
+        {
+          "protocol": "http",
+          "hostname": "127.0.0.1",
+          "port": "8000",
           "pathname": "/**"
         }
       ],
@@ -174,7 +182,6 @@
       "imgOptTimeoutInSeconds": 7,
       "imgOptMaxInputPixels": 268402689,
       "imgOptSequentialRead": null,
-      "imgOptSkipMetadata": null,
       "isrFlushToDisk": true,
       "workerThreads": false,
       "optimizeCss": false,
@@ -214,6 +221,7 @@
       "devtoolSegmentExplorer": true,
       "browserDebugInfoInTerminal": false,
       "optimizeRouterScrolling": false,
+      "middlewareClientMaxBodySize": 10485760,
       "optimizePackageImports": [
         "lucide-react",
         "date-fns",

@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/checkout/layout,_N_T_/(store)/checkout/page,_N_T_/checkout"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/904d6b3d5f8b367af89847785cce82711cb93abeefdcc885df6f88fcdde9ed89/$/checkout",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(store)/checkout/page"
+    },
+    "isFallback": false
   }
 }

@@ -1,42 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url>
 <loc>https://www.bigstore.africa/</loc>
-<lastmod>2026-12-07T08:00:53.674Z</lastmod>
+<lastmod>2026-12-08T11:25:37.342Z</lastmod>
 <changefreq>daily</changefreq>
 <priority>1</priority>
 </url>
 <url>
 <loc>https://www.bigstore.africa/news</loc>
-<lastmod>2026-11-24T00:00:00.000Z</lastmod>
+<lastmod>2026-12-08T11:25:37.342Z</lastmod>
 <changefreq>weekly</changefreq>
-<priority>0.6</priority>
-</url>
-<url>
-<loc>https://www.bigstore.africa/news/iphone-17-vs-iphone-17-pro</loc>
-<image:image>
-<image:loc>https://www.bigstore.africa/_next/image?url=https%3A%2F%2Fsfo3.digitaloceanspaces.com%2Fbigstore-bucket%2Fcontent%2Fnews%2Fiphone-17-pro.png&w=1200&q=80</image:loc>
-</image:image>
-<lastmod>2026-11-24T00:00:00.000Z</lastmod>
-<changefreq>monthly</changefreq>
-<priority>0.6</priority>
-</url>
-<url>
-<loc>https://www.bigstore.africa/news/qled-or-led-which-smart-tv</loc>
-<image:image>
-<image:loc>https://www.bigstore.africa/_next/image?url=https%3A%2F%2Fsfo3.digitaloceanspaces.com%2Fbigstore-bucket%2Fcontent%2Fnews%2Ftcl-75c645.png&w=1200&q=80</image:loc>
-</image:image>
-<lastmod>2026-11-20T00:00:00.000Z</lastmod>
-<changefreq>monthly</changefreq>
-<priority>0.6</priority>
-</url>
-<url>
-<loc>https://www.bigstore.africa/news/business-laptops-explained</loc>
-<image:image>
-<image:loc>https://www.bigstore.africa/_next/image?url=https%3A%2F%2Fsfo3.digitaloceanspaces.com%2Fbigstore-bucket%2Fcontent%2Fnews%2Fthinkpad-t14s.png&w=1200&q=80</image:loc>
-</image:image>
-<lastmod>2026-11-14T00:00:00.000Z</lastmod>
-<changefreq>monthly</changefreq>
 <priority>0.6</priority>
 </url>
 </urlset>

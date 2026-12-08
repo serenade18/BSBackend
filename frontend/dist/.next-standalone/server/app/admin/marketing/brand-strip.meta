@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/marketing/layout,_N_T_/admin/(panel)/marketing/brand-strip/layout,_N_T_/admin/(panel)/marketing/brand-strip/page,_N_T_/admin/marketing/brand-strip"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/4e8aef142c405f951915ec6de959e7f1f06612545b97e3b4ea76afbd8e1533a3/$/admin/marketing/brand-strip",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/marketing/brand-strip/page"
+    },
+    "isFallback": false
   }
 }

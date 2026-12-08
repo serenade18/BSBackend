@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/merchants/layout,_N_T_/admin/(panel)/merchants/payouts/layout,_N_T_/admin/(panel)/merchants/payouts/page,_N_T_/admin/merchants/payouts"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/3cb369242b5ff0966cf6ad638181d33430768478b22c39120da83fff78305ead/$/admin/merchants/payouts",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/merchants/payouts/page"
+    },
+    "isFallback": false
   }
 }
