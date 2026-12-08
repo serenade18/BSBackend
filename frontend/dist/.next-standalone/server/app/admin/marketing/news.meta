@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/marketing/layout,_N_T_/admin/(panel)/marketing/news/layout,_N_T_/admin/(panel)/marketing/news/page,_N_T_/admin/marketing/news"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/81722a24f250b9a2e9172e129abff4be0116fe12fc3e29d2d3347d788cacbf55/$/admin/marketing/news",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/marketing/news/page"
+    },
+    "isFallback": false
   }
 }

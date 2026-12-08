@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/profile/layout,_N_T_/admin/(panel)/profile/page,_N_T_/admin/profile"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/e2d1050a46e659fd6407ca5c18afd2ffe27b85822f976e6f3d1227c44275413d/$/admin/profile",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/profile/page"
+    },
+    "isFallback": false
   }
 }

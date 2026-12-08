@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/marketing/layout,_N_T_/admin/(panel)/marketing/tiles/layout,_N_T_/admin/(panel)/marketing/tiles/page,_N_T_/admin/marketing/tiles"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/502d647862454804ddf252cf67c752a7b13dc921d0fbdf25bc44577605f86810/$/admin/marketing/tiles",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/marketing/tiles/page"
+    },
+    "isFallback": false
   }
 }

@@ -3,5 +3,13 @@
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
     "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/news/layout,_N_T_/(store)/news/page,_N_T_/news"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9c32178acdc43351cca5e452a1ea83dba7282622dfa9ed3093416a8a2cb5b526/$/news",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(store)/news/page"
+    },
+    "isFallback": false
   }
 }
