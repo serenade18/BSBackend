@@ -14,3 +14,7 @@ celerybeat-schedule*
 dump.rdb
 
 
+
+# Written by the running store (page and fetch caches), not part of the build
+frontend/dist/.next-standalone/cache/
+frontend/dist/.next-standalone/server/route-cache/
