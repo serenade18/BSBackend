@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/category/layout,_N_T_/(store)/category/[slug]/layout,_N_T_/(store)/category/[slug]/page,_N_T_/category/tablets"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/category/layout,_N_T_/(store)/category/[slug]/layout,_N_T_/(store)/category/[slug]/page,_N_T_/category/tablets,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/b117ea9b86fa4559fa3ac8a52614491b9094d63d35142cb832966d396c9a9317/$/category/tablets",

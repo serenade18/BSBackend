@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(auth)/layout,_N_T_/admin/(auth)/signup/layout,_N_T_/admin/(auth)/signup/page,_N_T_/admin/signup"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(auth)/layout,_N_T_/admin/(auth)/signup/layout,_N_T_/admin/(auth)/signup/page,_N_T_/admin/signup,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/cbd58da2686ad78e14e80427fe40f40f907a16589d3aa3245991b10f28b48d6f/$/admin/signup",

@@ -8,3 +8,4 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 CELERY_TASK_ALWAYS_EAGER = True
 AUTH_COOKIE_SECURE = True
 SEED_STORE_ON_MIGRATE = False  # tests make their own catalogue
+REVALIDATE_SECRET = ""  # no calls to a store from the tests (test_store_cache.py turns it on)

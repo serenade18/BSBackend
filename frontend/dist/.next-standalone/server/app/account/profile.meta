@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/account/layout,_N_T_/(store)/account/profile/layout,_N_T_/(store)/account/profile/page,_N_T_/account/profile"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/account/layout,_N_T_/(store)/account/profile/layout,_N_T_/(store)/account/profile/page,_N_T_/account/profile,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/660dc4740c6d66a45a49abe017e3d94b910aca2ece773e4f39c5ce1d8cea4219/$/account/profile",

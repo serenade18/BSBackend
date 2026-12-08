@@ -360,6 +360,12 @@
       "namedRegex": "^/reset\\-password(?:/)?$"
     },
     {
+      "page": "/revalidate",
+      "regex": "^/revalidate(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/revalidate(?:/)?$"
+    },
+    {
       "page": "/robots.txt",
       "regex": "^/robots\\.txt(?:/)?$",
       "routeKeys": {},

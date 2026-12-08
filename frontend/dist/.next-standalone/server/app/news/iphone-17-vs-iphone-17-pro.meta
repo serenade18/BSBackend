@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/news/layout,_N_T_/(store)/news/[slug]/layout,_N_T_/(store)/news/[slug]/page,_N_T_/news/iphone-17-vs-iphone-17-pro"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/news/layout,_N_T_/(store)/news/[slug]/layout,_N_T_/(store)/news/[slug]/page,_N_T_/news/iphone-17-vs-iphone-17-pro,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/68dc381e412a80f0bb5bc866b207de298e738eaad2e682b1e321dd29c4cd9889/$/news/iphone-17-vs-iphone-17-pro",

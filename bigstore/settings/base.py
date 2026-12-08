@@ -20,6 +20,10 @@ FRONTEND_ORIGINS = env.list("FRONTEND_ORIGINS", default=["http://localhost:3000"
 # The store's Node server (frontend/dist). Set, Django serves the store on its own address by passing it every
 # path that isn't /api/ or /media/ (apps/core/storefront.py). Empty where a proxy in front routes them.
 STOREFRONT_URL = env("STOREFRONT_URL", default="")
+# Where Django reaches the store to drop its cache when staff save something (apps/core/store_cache.py), and the
+# secret both sides share. On the server: STOREFRONT_INTERNAL_URL=http://127.0.0.1:3000. Either empty: off.
+STOREFRONT_INTERNAL_URL = env("STOREFRONT_INTERNAL_URL", default=STOREFRONT_URL)
+REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
 # content migration 0006 fills an empty database with the store (fixtures/); the tests turn it off
 SEED_STORE_ON_MIGRATE = env.bool("SEED_STORE_ON_MIGRATE", default=True)
 
