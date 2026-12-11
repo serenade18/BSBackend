@@ -509,6 +509,9 @@ called once per idempotency key; merchant emails contain only their items.
 - `GET /api/admin/products/?q=&category=&stock=low|out&page=` → `{id, slug, name, brand, category, categoryName, merchant,
   spec, price, compareAtPrice, stock, status, image}`; `PATCH /api/admin/products/{slug}/` `{name, spec, price,
   compareAtPrice, stock, status}` with the frontend form's rules.
+- `POST /api/admin/products/bulk-delete/` and `POST /api/admin/categories/bulk-delete/` `{ids: [slug]}` (1 to 100) →
+  `{deleted: [slug], failed: [{id, name, error}]}`. Same rules as deleting one: ordered products and categories that
+  still have products stay and come back in `failed`; the rest are deleted.
 - `GET /api/admin/customers/?q=&page=` → `{name, email, phone, registered, orders, spend, lastOrder}` (guests grouped by email).
 - `GET /api/admin/merchants/` (built with the merchants app) gains `{products, live, orders, units, revenue}`.
 - `GET/PUT /api/admin/settings/delivery/` (the delivery rates; fees ≥ 0, eta texts required; clears the public cache).

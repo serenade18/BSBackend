@@ -13,6 +13,8 @@ from .models import Brand, Category, CategoryGroup, CategoryHeroImage, Product
 from .staff_serializers import (
     AdminBrandSerializer,
     AdminCategorySerializer,
+    BulkDeletedSerializer,
+    BulkDeleteSerializer,
     CatalogBrandInputSerializer,
     CategoryInputSerializer,
     UploadField,
@@ -127,6 +129,16 @@ class AdminCategoryOrderView(AdminAPIView):
         pks = dict(Category.objects.filter(slug__in=slugs).values_list("slug", "pk"))
         staff.reorder(Category, [pks.get(s, s) for s in slugs])
         return Response(AdminCategorySerializer(_categories(), many=True, context={"request": request}).data)
+
+
+@extend_schema(tags=["admin catalogue"])
+class AdminCategoryBulkDeleteView(AdminAPIView):
+    @extend_schema(request=BulkDeleteSerializer, responses={200: BulkDeletedSerializer, 400: FIELD_ERRORS})
+    def post(self, request):
+        """Delete several categories. Ones that still have products stay and are listed in `failed`."""
+        data = BulkDeleteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(staff.delete_categories(data.validated_data["ids"]))
 
 
 class _HeroUpload(serializers.Serializer):

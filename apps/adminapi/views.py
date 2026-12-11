@@ -12,6 +12,8 @@ from apps.catalog import staff
 from apps.catalog.models import ProductVariant
 from apps.catalog.staff_serializers import (
     AdminProductDetailSerializer,
+    BulkDeletedSerializer,
+    BulkDeleteSerializer,
     ProductCreateSerializer,
     ProductDetailsSerializer,
     SizeCreateSerializer,
@@ -105,6 +107,16 @@ class AdminProductListView(AdminAPIView):
         data.is_valid(raise_exception=True)
         variant = staff.create_product(**data.validated_data, gallery_files=gallery_files(request))
         return Response(_detail(request, variant.slug), status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductBulkDeleteView(AdminAPIView):
+    @extend_schema(request=BulkDeleteSerializer, responses={200: BulkDeletedSerializer, 400: FIELD_ERRORS})
+    def post(self, request):
+        """Delete several sizes (a product goes with its last size). Ordered ones stay and are listed in `failed`."""
+        data = BulkDeleteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(staff.delete_sizes(data.validated_data["ids"]))
 
 
 def _form(request):
