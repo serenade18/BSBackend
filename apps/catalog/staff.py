@@ -98,7 +98,7 @@ def brand_rows() -> list[dict]:
     }
     stores: dict[str, set] = {}
     for brand, store in Product.objects.values_list("brand", "merchant__name").distinct():
-        stores.setdefault(brand.lower(), set()).add(store)
+        stores.setdefault(brand.lower(), set()).add(store or "Bigstore")  # no store: Bigstore sells it
     for brand, store in Merchant.objects.values_list("brand", "name"):
         stores.setdefault(brand.lower(), set()).add(store)
     rows = []

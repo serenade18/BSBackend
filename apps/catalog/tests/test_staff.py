@@ -59,6 +59,13 @@ def test_brand_list_counts_and_stores(admin_api, catalogue):  # noqa: F811
     assert (rows["Apple"]["products"], rows["Apple"]["merchants"]) == (0, [])
 
 
+def test_brand_list_with_products_sold_by_bigstore_and_by_a_store(admin_api, catalogue):  # noqa: F811
+    ProductFactory(brand="Samsung", category=catalogue["phones"], merchant=None)
+    res = admin_api.get(BRANDS)
+    assert res.status_code == 200
+    assert {r["name"]: r["merchants"] for r in res.json()}["Samsung"] == ["Bigstore", "Samsung Official Store"]
+
+
 def test_brand_create_rename_logo_delete(admin_api, catalogue, django_capture_on_commit_callbacks):  # noqa: F811
     res = admin_api.post(BRANDS, {"name": " Sony ", "logo": upload("sony.png", size=(30, 30))}, format="multipart")
     assert res.status_code == 201, res.content
