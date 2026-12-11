@@ -38,7 +38,8 @@ def catalogue():
     [("get", BRANDS), ("post", BRANDS), ("patch", f"{BRANDS}samsung/"), ("delete", f"{BRANDS}samsung/"),
      ("get", CATEGORIES), ("post", CATEGORIES), ("patch", f"{CATEGORIES}tablets/"), ("delete", f"{CATEGORIES}x/"),
      ("put", f"{CATEGORIES}order/"), ("post", f"{CATEGORIES}x/hero-images/"), ("post", PRODUCTS),
-     ("delete", f"{PRODUCTS}x/"), ("post", f"{PRODUCTS}x/sizes/")],
+     ("delete", f"{PRODUCTS}x/"), ("post", f"{PRODUCTS}x/sizes/"),
+     ("post", f"{PRODUCTS}bulk-delete/"), ("post", f"{CATEGORIES}bulk-delete/")],
 )  # fmt: skip
 def test_buyers_and_anonymous_are_refused(api, user, method, url):  # noqa: F811
     assert getattr(api, method)(url, {}, format="json").status_code == 401
@@ -339,6 +340,49 @@ def test_delete_size_then_product_but_not_once_ordered(admin_api, catalogue):  #
     assert admin_api.delete(f"{PRODUCTS}galaxy-s25-ultra-512/").status_code == 204
     assert not Product.objects.filter(pk=catalogue["s25"].pk).exists()  # last size gone: product gone
     assert admin_api.get(f"{PRODUCTS}galaxy-s25-ultra-512/").status_code == 404
+
+
+def test_bulk_delete_products_keeps_ordered_ones(admin_api, catalogue, django_capture_on_commit_callbacks):  # noqa: F811
+    other = VariantFactory(product=ProductFactory(category=catalogue["phones"]), slug="pixel", name="Pixel")
+    order = Order.objects.create(
+        number="BS-261201-0001", name="Jane", email="j@example.com", phone="254712345678", delivery_method="pickup",
+        subtotal=1, savings=0, delivery_fee=0, total=1, payment_method="mpesa",
+    )  # fmt: skip
+    OrderItem.objects.create(order=order, variant=other, merchant=catalogue["store"], name="x", price=1, qty=1)
+    photos = list(ProductVariant.objects.filter(product=catalogue["s25"]).values_list("image", flat=True))
+    ids = ["galaxy-s25-ultra-256", "pixel", "galaxy-s25-ultra-512", "gone", "galaxy-s25-ultra-256"]
+    with django_capture_on_commit_callbacks(execute=True):
+        res = admin_api.post(f"{PRODUCTS}bulk-delete/", {"ids": ids}, format="json")
+    assert res.status_code == 200, res.content
+    assert res.json() == {
+        "deleted": ["galaxy-s25-ultra-256", "galaxy-s25-ultra-512"],
+        "failed": [
+            {"id": "pixel", "name": "Pixel", "error": "This product has been ordered, so it can't be deleted "
+             "(orders keep a link to it). Hide it instead."},
+            {"id": "gone", "name": "gone", "error": "It was already deleted."},
+        ],
+    }  # fmt: skip
+    assert list(ProductVariant.objects.values_list("slug", flat=True)) == ["pixel"]
+    assert not Product.objects.filter(pk=catalogue["s25"].pk).exists()  # both sizes gone: product gone
+    assert not any(default_storage.exists(p) for p in photos if p)
+
+
+def test_bulk_delete_categories_keeps_ones_with_products(admin_api, catalogue):  # noqa: F811
+    CategoryFactory(slug="audio", name="Audio")
+    res = admin_api.post(f"{CATEGORIES}bulk-delete/", {"ids": ["tablets", "smartphones", "audio"]}, format="json")
+    assert res.status_code == 200, res.content
+    assert res.json() == {
+        "deleted": ["tablets", "audio"],
+        "failed": [{"id": "smartphones", "name": "Smartphones", "error": "Smartphones has 2 products. "
+                    "Move them to another category or delete them first."}],
+    }  # fmt: skip
+    assert list(Category.objects.values_list("slug", flat=True)) == ["smartphones"]
+
+
+@pytest.mark.parametrize("url", [PRODUCTS, CATEGORIES])
+def test_bulk_delete_needs_1_to_100_ids(admin_api, catalogue, url):  # noqa: F811
+    for ids in ([], ["x"] * 101):
+        assert admin_api.post(f"{url}bulk-delete/", {"ids": ids}, format="json").status_code == 400
 
 
 def test_edit_form_round_trip_as_the_browser_sends_it(admin_api, catalogue):  # noqa: F811

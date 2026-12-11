@@ -17,6 +17,11 @@ urlpatterns += [
     path("admin/brands/<slug:slug>/", staff_views.AdminBrandDetailView.as_view(), name="admin-brand"),
     path("admin/categories/", staff_views.AdminCategoryListView.as_view(), name="admin-categories"),
     path("admin/categories/order/", staff_views.AdminCategoryOrderView.as_view(), name="admin-categories-order"),
+    path(
+        "admin/categories/bulk-delete/",
+        staff_views.AdminCategoryBulkDeleteView.as_view(),
+        name="admin-categories-bulk-delete",
+    ),
     path("admin/categories/<slug:slug>/", staff_views.AdminCategoryDetailView.as_view(), name="admin-category"),
     path(
         "admin/categories/<slug:slug>/hero-images/",

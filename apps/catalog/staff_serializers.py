@@ -342,3 +342,21 @@ class SizeCreateSerializer(serializers.Serializer):
         if not attrs.get("storage") and not attrs.get("option"):
             raise serializers.ValidationError({"storage": ["Enter the size that makes it different, like 512GB."]})
         return attrs
+
+
+# ---- Bulk delete ----------------------------------------------------------------------------------------
+
+
+class BulkDeleteSerializer(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.CharField(), allow_empty=False, max_length=100)
+
+
+class _NotDeletedSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    error = serializers.CharField()
+
+
+class BulkDeletedSerializer(serializers.Serializer):
+    deleted = serializers.ListField(child=serializers.CharField())
+    failed = _NotDeletedSerializer(many=True)

@@ -30,7 +30,9 @@ SKU_TAKEN = "Another product already uses this SKU."
 SLUG_TAKEN = "Another product already uses this web address."
 SEND_EVERY_ITEM = "Send every item once, in the new order."
 GALLERY_GONE = "A gallery photo was removed meanwhile. Reload the page and try again."
-RESERVED_CATEGORY_SLUGS = {"order"}  # /api/admin/categories/order/ is the reorder endpoint
+RESERVED_CATEGORY_SLUGS = {"order", "bulk-delete"}  # /api/admin/categories/order/ and …/bulk-delete/ are endpoints
+RESERVED_PRODUCT_SLUGS = {"bulk-delete"}  # /api/admin/products/bulk-delete/
+ALREADY_GONE = "It was already deleted."
 
 
 def _files_to_delete(*field_files) -> list:
@@ -39,6 +41,24 @@ def _files_to_delete(*field_files) -> list:
 
 def _delete_after_commit(files: list) -> None:
     transaction.on_commit(lambda: [storage.delete(name) for storage, name in files])
+
+
+def _bulk_delete(items: dict, ids: list[str], delete) -> dict:
+    """Delete each item it can; one that's refused stays and is reported with the reason. The caller holds the
+    transaction, so the store's cache is refreshed once for the whole lot."""
+    deleted, failed = [], []
+    for slug in dict.fromkeys(ids):
+        item = items.get(slug)
+        if item is None:
+            failed.append({"id": slug, "name": slug, "error": ALREADY_GONE})
+            continue
+        try:
+            delete(item)  # atomic: a refusal undoes only this one
+        except ValidationError as e:
+            failed.append({"id": slug, "name": item.name, "error": " ".join(e.messages)})
+        else:
+            deleted.append(slug)
+    return {"deleted": deleted, "failed": failed}
 
 
 def unique_slug(model, text: str, *, exclude_pk=None, fallback: str = "item") -> str:
@@ -241,6 +261,13 @@ def delete_category(category: Category) -> None:
 
 
 @transaction.atomic
+def delete_categories(slugs: list[str]) -> dict:
+    """Several at once, by delete_category's rules: {"deleted": [slug], "failed": [{id, name, error}]}."""
+    rows = Category.objects.select_for_update().filter(slug__in=slugs).order_by("pk")
+    return _bulk_delete({c.slug: c for c in rows}, slugs, delete_category)
+
+
+@transaction.atomic
 def reorder(model, ids: list) -> None:
     items = {obj.pk: obj for obj in model.objects.select_for_update()}
     if len(ids) != len(set(ids)) or set(ids) != set(items):
@@ -296,7 +323,7 @@ def _variant_name(product_name: str, storage: str, option: str) -> str:
 
 def _check_size_ids(variant: ProductVariant) -> None:
     others = ProductVariant.objects.exclude(pk=variant.pk)
-    if others.filter(slug=variant.slug).exists():
+    if variant.slug in RESERVED_PRODUCT_SLUGS or others.filter(slug=variant.slug).exists():
         raise ValidationError({"slug": [SLUG_TAKEN]})
     if others.filter(sku__iexact=variant.sku).exists():
         raise ValidationError({"sku": [SKU_TAKEN]})
@@ -464,3 +491,11 @@ def delete_size(variant: ProductVariant) -> None:
         files += _files_to_delete(*(g.image for g in product.gallery.all()))
         product.delete()
     _delete_after_commit(files)
+
+
+@transaction.atomic
+def delete_sizes(slugs: list[str]) -> dict:
+    """Several at once, by delete_size's rules: {"deleted": [slug], "failed": [{id, name, error}]}. Locked in the
+    same order as checkout locks them, so an order placed meanwhile waits or is seen."""
+    rows = ProductVariant.objects.select_for_update().filter(slug__in=slugs).order_by("id")
+    return _bulk_delete({v.slug: v for v in rows}, slugs, delete_size)
