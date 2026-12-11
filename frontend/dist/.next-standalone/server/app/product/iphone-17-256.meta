@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/product/layout,_N_T_/(store)/product/[slug]/layout,_N_T_/(store)/product/[slug]/page,_N_T_/product/iphone-17-256"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/product/layout,_N_T_/(store)/product/[slug]/layout,_N_T_/(store)/product/[slug]/page,_N_T_/product/iphone-17-256,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/6f623560b3bcbab91d4a4b37c27122738c0ca90db95edc6b1ce995b70b5766d8/$/product/iphone-17-256",

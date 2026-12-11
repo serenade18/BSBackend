@@ -1,10 +1,13 @@
 """Catalogue responses are cached in Redis for 5 minutes and dropped as soon as anything they
-show changes (any save or delete bumps a version number that is part of every key)."""
+show changes (any save or delete bumps a version number that is part of every key). The store's own
+cache of them is dropped at the same moment (apps/core/store_cache.py)."""
 
 from functools import wraps
 
 from django.core.cache import cache
 from rest_framework.response import Response
+
+from apps.core.store_cache import refresh_store
 
 TTL = 5 * 60
 VERSION_KEY = "catalog:version"
@@ -19,11 +22,12 @@ def _version() -> int:
 
 
 def clear() -> None:
-    """Make every cached catalogue response stale."""
+    """Make every cached catalogue response stale, here and in the store's own cache."""
     try:
         cache.incr(VERSION_KEY)
     except ValueError:
         cache.set(VERSION_KEY, 2, None)
+    refresh_store()
 
 
 def cached(view_method):

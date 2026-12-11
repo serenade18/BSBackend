@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/products/layout,_N_T_/admin/(panel)/products/import/layout,_N_T_/admin/(panel)/products/import/page,_N_T_/admin/products/import"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/b550cd66cbe0ff385f73b4448d0be781a441c43700a8b8edec14a16693349556/$/admin/products/import",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/products/import/page"
+    },
+    "isFallback": false
+  }
+}
