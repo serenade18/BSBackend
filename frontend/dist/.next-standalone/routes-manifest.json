@@ -240,6 +240,12 @@
       "namedRegex": "^/admin/products(?:/)?$"
     },
     {
+      "page": "/admin/products/import",
+      "regex": "^/admin/products/import(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/products/import(?:/)?$"
+    },
+    {
       "page": "/admin/products/new",
       "regex": "^/admin/products/new(?:/)?$",
       "routeKeys": {},
