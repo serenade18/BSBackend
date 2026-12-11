@@ -33,5 +33,5 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 
-Host: https://www.bigstore.africa
-Sitemap: https://www.bigstore.africa/sitemap.xml
+Host: https://staging.bigstore.co.ke
+Sitemap: https://staging.bigstore.co.ke/sitemap.xml

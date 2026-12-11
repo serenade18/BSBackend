@@ -57,6 +57,9 @@ services:
       - key: NEXT_PUBLIC_IMAGE_CDN_URL # where product images are served from (the Space or its CDN)
         value: https://bigstore-media.fra1.digitaloceanspaces.com
         scope: RUN_AND_BUILD_TIME
+      - key: SITE_URL # the store's address, for canonical links, sharing previews, the sitemap and robots.txt
+        value: https://staging.bigstore.co.ke
+        scope: RUN_AND_BUILD_TIME
 
   # ---- The API: Django + DRF, built from the repo root's Dockerfile ----
   - name: api

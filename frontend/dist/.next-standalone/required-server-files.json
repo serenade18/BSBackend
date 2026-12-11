@@ -121,7 +121,7 @@
         "transform": "lodash/{{member}}"
       }
     },
-    "outputFileTracingRoot": "/Users/wayapay/Desktop/Dev/bigstore-ecommerce",
+    "outputFileTracingRoot": "/tmp/claude-0/-home-user-bigstore-ecommerce/8abca62b-47d0-5cd0-aca0-4d5fef3aa52e/scratchpad/fe-main",
     "experimental": {
       "useSkewCookie": false,
       "cacheLife": {
@@ -180,7 +180,7 @@
       "middlewarePrefetch": "flexible",
       "optimisticClientCache": true,
       "manualClientBasePath": false,
-      "cpus": 11,
+      "cpus": 1,
       "memoryBasedWorkersCount": false,
       "imgOptConcurrency": null,
       "imgOptTimeoutInSeconds": 7,
@@ -216,7 +216,7 @@
         "static": 300
       },
       "serverComponentsHmrCache": true,
-      "staticGenerationMaxConcurrency": 8,
+      "staticGenerationMaxConcurrency": 2,
       "staticGenerationMinPagesPerWorker": 25,
       "cacheComponents": false,
       "inlineCss": false,
@@ -310,10 +310,10 @@
     "bundlePagesRouterDependencies": false,
     "configFileName": "next.config.ts",
     "turbopack": {
-      "root": "/Users/wayapay/Desktop/Dev/bigstore-ecommerce"
+      "root": "/tmp/claude-0/-home-user-bigstore-ecommerce/8abca62b-47d0-5cd0-aca0-4d5fef3aa52e/scratchpad/fe-main"
     }
   },
-  "appDir": "/Users/wayapay/Desktop/Dev/bigstore-ecommerce",
+  "appDir": "/tmp/claude-0/-home-user-bigstore-ecommerce/8abca62b-47d0-5cd0-aca0-4d5fef3aa52e/scratchpad/fe-main",
   "relativeAppDir": "",
   "files": [
     ".next-standalone/routes-manifest.json",
