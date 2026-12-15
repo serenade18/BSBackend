@@ -73,16 +73,23 @@ class AdminProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="product.category.name")
     merchant = serializers.SerializerMethodField()
     status = serializers.CharField(source="product.status")
+    product_id = serializers.IntegerField()  # rows of one product share its status and best_seller
+    best_seller = serializers.BooleanField(source="product.best_seller")
+    units_sold = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductVariant
         fields = ["id", "slug", "name", "brand", "category", "category_name", "merchant", "spec", "price",
-                  "compare_at_price", "stock", "status", "image"]  # fmt: skip
+                  "compare_at_price", "stock", "status", "product_id", "best_seller", "units_sold",
+                  "image"]  # fmt: skip
         read_only_fields = fields
 
     def get_merchant(self, obj) -> str:
         return obj.product.merchant.name if obj.product.merchant_id else "Bigstore"
+
+    def get_units_sold(self, obj) -> int:
+        return getattr(obj, "units_sold", 0)  # annotated by services.admin_products
 
     def get_image(self, obj) -> dict | None:
         return images.image_asset(

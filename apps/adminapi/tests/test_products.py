@@ -15,7 +15,7 @@ def test_list_shape_and_filters(admin_api, shop):
     assert res["count"] == 4
     row = next(r for r in res["results"] if r["slug"] == "galaxy-s25-ultra-256")
     assert set(row) == {"id", "slug", "name", "brand", "category", "categoryName", "merchant", "spec", "price",
-                        "compareAtPrice", "stock", "status", "image"}  # fmt: skip
+                        "compareAtPrice", "stock", "status", "productId", "bestSeller", "unitsSold", "image"}  # fmt: skip
     assert (row["price"], row["compareAtPrice"], row["stock"], row["status"], row["merchant"]) == (
         120000, 130000, 10, "active", "Samsung Official Store"
     )  # fmt: skip
@@ -28,6 +28,27 @@ def test_list_shape_and_filters(admin_api, shop):
     assert slugs(q="samsung official") == {"galaxy-s25-ultra-256", "galaxy-tab-s10-ultra", "galaxy-z-fold8"}
     category = shop["tv"].product.category.slug
     assert "tcl-75c645" in slugs(category=category)
+
+
+def test_units_sold_count_paid_orders_that_were_not_cancelled(admin_api, shop, book):
+    rows = {r["slug"]: r["unitsSold"] for r in admin_api.get(LIST).json()["results"]}
+    assert rows["galaxy-s25-ultra-256"] == 2  # B (x2, delivered); C was cancelled
+    assert rows["tcl-75c645"] == 2  # A and E
+    assert rows["galaxy-tab-s10-ultra"] == 0  # D was never paid
+
+
+def test_best_seller_switch_reaches_the_home_page(admin_api, shop, api):
+    Product.objects.update(best_seller=False)
+    assert api.get("/api/home/").json()["bestSellers"] == []
+    res = admin_api.patch(f"{LIST}tcl-75c645/", {"bestSeller": True}, format="json")
+    assert res.status_code == 200, res.json()
+    row = next(r for r in admin_api.get(LIST).json()["results"] if r["slug"] == "tcl-75c645")
+    assert row["bestSeller"] is True
+    assert {r["slug"] for r in admin_api.get(LIST, {"best_seller": "true"}).json()["results"]} == {"tcl-75c645"}
+    assert [p["slug"] for p in api.get("/api/home/").json()["bestSellers"]] == ["tcl-75c645"]
+
+    admin_api.patch(f"{LIST}tcl-75c645/", {"bestSeller": False}, format="json")
+    assert api.get("/api/home/").json()["bestSellers"] == []
 
 
 def test_detail_and_404(admin_api, shop):

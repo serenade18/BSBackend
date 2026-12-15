@@ -2,7 +2,7 @@
   "headers": {
     "x-nextjs-stale-time": "300",
     "x-nextjs-prerender": "1",
-    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/staff/layout,_N_T_/admin/(panel)/staff/page,_N_T_/admin/staff"
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/staff/layout,_N_T_/admin/(panel)/staff/page,_N_T_/admin/staff,catalogue"
   },
   "routeCache": {
     "key": "/route-cache/APP_PAGE/10d1b0e6fc801bd1927e3a0e4ca1d328b8dce5c39db89769f120a42bd0fb3c9b/$/admin/staff",
