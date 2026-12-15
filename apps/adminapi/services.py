@@ -9,8 +9,8 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, F, Max, Min, Q, QuerySet, Sum
-from django.db.models.functions import Lower, TruncDate
+from django.db.models import Count, F, Max, Min, OuterRef, Q, QuerySet, Subquery, Sum
+from django.db.models.functions import Coalesce, Lower, TruncDate
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -230,8 +230,19 @@ STOCK = "Enter a whole number, 0 or more."
 SPEC = "Enter a short spec line, like 256GB · 12GB RAM."
 
 
-def admin_products(q: str = "", category: str = "", stock: str = "", status: str = "") -> QuerySet[ProductVariant]:
-    qs = ProductVariant.objects.select_related("product__category", "product__merchant")
+def admin_products(
+    q: str = "", category: str = "", stock: str = "", status: str = "", best_seller: bool = False
+) -> QuerySet[ProductVariant]:
+    """Each row carries `units_sold`: units in paid orders that weren't cancelled (as the dashboard counts them)."""
+    sold = (
+        OrderItem.objects.filter(variant=OuterRef("pk"), order__in=paid_orders())
+        .values("variant")
+        .annotate(units=Sum("qty"))
+        .values("units")
+    )
+    qs = ProductVariant.objects.select_related("product__category", "product__merchant").annotate(
+        units_sold=Coalesce(Subquery(sold), 0)
+    )
     q = (q or "").strip()
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(product__brand__icontains=q) | Q(product__merchant__name__icontains=q))
@@ -242,6 +253,8 @@ def admin_products(q: str = "", category: str = "", stock: str = "", status: str
         qs = qs.filter(stock=0) if stock == "out" else qs.filter(stock__gt=0, stock__lte=LOW_STOCK)
     if status in Product.Status.values:
         qs = qs.filter(product__status=status)
+    if best_seller:
+        qs = qs.filter(product__best_seller=True)
     return qs.order_by("product__category__sort_order", "sort_order", "id")
 
 

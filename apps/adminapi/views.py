@@ -88,12 +88,16 @@ class AdminProductListView(AdminAPIView):
     @extend_schema(
         parameters=[Q, PAGE, OpenApiParameter("category", OpenApiTypes.STR),
                     OpenApiParameter("stock", OpenApiTypes.STR, enum=["low", "out"]),
-                    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"])],
+                    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"]),
+                    OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: only best sellers")],
         responses={200: AdminProductSerializer(many=True)},
     )  # fmt: skip
     def get(self, request):
         p = request.query_params
-        qs = services.admin_products(p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""))
+        qs = services.admin_products(
+            p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""),
+            best_seller=p.get("best_seller", "").lower() in ("true", "1"),
+        )  # fmt: skip
         paginator = Standard()
         page = paginator.paginate_queryset(qs, request, view=self)
         return paginator.get_paginated_response(
