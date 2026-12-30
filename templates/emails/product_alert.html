@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% load humanize tz %}
+{% block title %}{{ name }}{% endblock %}
+{% block preheader %}{% if dropped %}Now Ksh{{ price|intcomma }}, down from Ksh{{ from_price|intcomma }}.{% else %}Available now at Ksh{{ price|intcomma }}.{% endif %}{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:24px;">{% if dropped %}The price dropped{% else %}It's available now{% endif %}</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">{{ name }}</p>
+<p style="margin:14px 0 0;font-size:28px;font-weight:bold;">Ksh{{ price|intcomma }}{% if dropped %} <span style="font-size:16px;font-weight:normal;color:#667085;text-decoration:line-through;">Ksh{{ from_price|intcomma }}</span>{% endif %}</p>
+{% if dropped %}<p style="margin:4px 0 0;font-size:14px;color:#0E5A37;">Ksh{{ saving|intcomma }} less than when you asked</p>{% endif %}
+{% if deal %}<p style="margin:8px 0 0;font-size:14px;color:#7A4A06;">This price ends on {{ deal.ends_at|localtime|date:"j F, g:i A" }}.</p>{% endif %}
+{% include "emails/_button.html" with href=link label="See the Product" %}
+<p style="margin:0;font-size:13px;line-height:20px;color:#475467;">You asked us to tell you about this product. This is the only message you'll get about it.</p>
+{% endblock %}

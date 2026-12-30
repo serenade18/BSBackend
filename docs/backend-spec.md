@@ -560,6 +560,16 @@ called once per idempotency key; merchant emails contain only their items.
   `{status: "delivered", paidWith: cash|mpesa|card|postapay, receipt}` (no receipt for cash): that writes a `collected`
   Payment and sets `paid_at`. Not built yet: collection OTPs, a partner portal, settlement with the partner.
 
+### 4.13 `alerts` (tell me when it's available, tell me if the price drops)
+- **ProductAlert** (`variant`, `kind` stock|price, `email` or `phone`, `from_price`, `token`, `notified_at`). One waiting
+  alert per person, product and kind; at most 30 waiting per person.
+- `POST /api/alerts/` `{productId, kind, contact}` (anyone; 20 an hour per IP) answers `{token}`; null when that contact had
+  asked already. `DELETE /api/alerts/{token}/` cancels. `GET /api/alerts/`: the signed-in buyer's.
+- `GET /api/admin/alerts/` (marketing, administrators): how many wait per product, without contact details.
+- **Beat, every 5 minutes** (`send_due_task`): stock alerts go out when the product can be bought; price alerts when it can
+  be bought for less than `from_price`, timed deals included. One message, then the alert is over. SMS only from 8 am to
+  8 pm Nairobi time. Needs Celery Beat running.
+
 ---
 
 ## 5. Security checklist
