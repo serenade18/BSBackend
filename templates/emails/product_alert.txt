@@ -1,0 +1,7 @@
+{% load humanize %}{% load tz %}{% autoescape off %}{% if dropped %}{{ name }} is now Ksh{{ price|intcomma }}. It was Ksh{{ from_price|intcomma }} when you asked, so you save Ksh{{ saving|intcomma }}.{% else %}{{ name }} is available now at Ksh{{ price|intcomma }}.{% endif %}{% if deal %}
+This price ends on {{ deal.ends_at|localtime|date:"j F, g:i A" }}.{% endif %}
+
+See it here: {{ link }}
+
+You asked us to tell you about this product. This is the only message you'll get about it.
+{% endautoescape %}

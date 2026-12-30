@@ -26,6 +26,9 @@ TEMPLATES = {
     "order_cancelled": "Order cancelled",
     "merchant_order_cancelled": "Order cancelled (store)",
     "payment_failed": "Payment failed",
+    "alert_stock": "Available now",
+    "alert_price": "Price drop",
+    "product_alert": "Product alert",
     "password_reset": "Password reset",
     "staff_invite": "Staff invitation",
 }

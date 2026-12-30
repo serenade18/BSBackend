@@ -39,6 +39,7 @@ PREFIXES: dict[str, str] = {
     "/api/admin/news-posts/": MARKETING,
     "/api/admin/coupons/": MARKETING,
     "/api/admin/deals/": MARKETING,
+    "/api/admin/alerts/": MARKETING,
     "/api/admin/media/": MEDIA,
     "/api/admin/reports/": ADMIN,
     "/api/admin/settings/": ADMIN,

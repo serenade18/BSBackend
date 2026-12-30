@@ -1,0 +1,1 @@
+{% load humanize %}{% autoescape off %}{% if dropped %}Price drop: {{ name }} is now Ksh{{ price|intcomma }}{% else %}{{ name }} is available now{% endif %}{% endautoescape %}

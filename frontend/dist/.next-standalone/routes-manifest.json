@@ -110,6 +110,12 @@
       "namedRegex": "^/account/addresses(?:/)?$"
     },
     {
+      "page": "/account/alerts",
+      "regex": "^/account/alerts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/account/alerts(?:/)?$"
+    },
+    {
       "page": "/account/orders",
       "regex": "^/account/orders(?:/)?$",
       "routeKeys": {},
@@ -126,6 +132,12 @@
       "regex": "^/admin(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/alerts",
+      "regex": "^/admin/alerts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/alerts(?:/)?$"
     },
     {
       "page": "/admin/brands",
