@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/deals/layout,_N_T_/admin/(panel)/deals/page,_N_T_/admin/deals,catalogue"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/3a9b6fc8570fcd5145e9272ec38b41df5a5e2e97a3ce586856c407ba209111e1/$/admin/deals",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/deals/page"
+    },
+    "isFallback": false
+  }
+}

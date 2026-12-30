@@ -146,10 +146,22 @@
       "namedRegex": "^/admin/configuration(?:/)?$"
     },
     {
+      "page": "/admin/coupons",
+      "regex": "^/admin/coupons(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/coupons(?:/)?$"
+    },
+    {
       "page": "/admin/customers",
       "regex": "^/admin/customers(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/admin/customers(?:/)?$"
+    },
+    {
+      "page": "/admin/deals",
+      "regex": "^/admin/deals(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/deals(?:/)?$"
     },
     {
       "page": "/admin/invite",
@@ -318,6 +330,12 @@
       "regex": "^/checkout/confirmation(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/checkout/confirmation(?:/)?$"
+    },
+    {
+      "page": "/deals",
+      "regex": "^/deals(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/deals(?:/)?$"
     },
     {
       "page": "/favicon.ico",

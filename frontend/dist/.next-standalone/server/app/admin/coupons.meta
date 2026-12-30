@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/coupons/layout,_N_T_/admin/(panel)/coupons/page,_N_T_/admin/coupons,catalogue"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/73395e4168cc8dfd27e38ad9ece71aedceed556eaf7bede53cf1a43fe18e2d82/$/admin/coupons",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/coupons/page"
+    },
+    "isFallback": false
+  }
+}

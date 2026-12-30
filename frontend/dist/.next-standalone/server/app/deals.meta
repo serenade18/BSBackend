@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(store)/layout,_N_T_/(store)/deals/layout,_N_T_/(store)/deals/page,_N_T_/deals,catalogue"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/89909d3df44f6d51808d722098e6cbf5342b980a64944c4a7f8f0fee56c3bf60/$/deals",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(store)/deals/page"
+    },
+    "isFallback": false
+  }
+}
