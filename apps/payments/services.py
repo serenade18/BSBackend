@@ -163,6 +163,30 @@ def _fail(payment: Payment, status: str, reason: str, raw: dict) -> Payment:
     return payment
 
 
+# ---- Pay on delivery -------------------------------------------------------------------------------
+
+HOW_PAID = "Choose how the buyer paid."
+NEEDS_RECEIPT = "Enter the receipt or reference for this payment."
+
+
+@transaction.atomic
+def record_collection(order: Order, paid_with: str, receipt: str = "") -> Payment:
+    """Staff say the buyer has paid for a pay-on-delivery order, and how. Cash needs no receipt."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    receipt = receipt.strip().upper()[:60]
+    if paid_with not in Payment.PaidWith.values:
+        raise ValidationError({"paid_with": [HOW_PAID]})
+    if paid_with != Payment.PaidWith.CASH and not receipt:
+        raise ValidationError({"receipt": [NEEDS_RECEIPT]})
+    now = timezone.now()
+    payment = Payment.objects.create(
+        order=order, provider=Payment.Provider.COLLECTED, method=Order.PaymentMethod.COD, amount=order.total,
+        paid_with=paid_with, receipt=receipt, reference=reference_for(order), status=P.SUCCEEDED, completed_at=now,
+    )  # fmt: skip
+    Order.objects.filter(pk=order.pk).update(paid_at=now)
+    return payment
+
+
 # ---- Retry --------------------------------------------------------------------------------------
 
 

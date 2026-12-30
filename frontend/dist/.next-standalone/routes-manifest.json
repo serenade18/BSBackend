@@ -254,6 +254,12 @@
       "namedRegex": "^/admin/payments(?:/)?$"
     },
     {
+      "page": "/admin/pickup-points",
+      "regex": "^/admin/pickup\\-points(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/pickup\\-points(?:/)?$"
+    },
+    {
       "page": "/admin/products",
       "regex": "^/admin/products(?:/)?$",
       "routeKeys": {},
@@ -404,10 +410,22 @@
       "namedRegex": "^/robots\\.txt(?:/)?$"
     },
     {
+      "page": "/search",
+      "regex": "^/search(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/search(?:/)?$"
+    },
+    {
       "page": "/sitemap.xml",
       "regex": "^/sitemap\\.xml(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/sitemap\\.xml(?:/)?$"
+    },
+    {
+      "page": "/track-order",
+      "regex": "^/track\\-order(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/track\\-order(?:/)?$"
     }
   ],
   "dataRoutes": [],

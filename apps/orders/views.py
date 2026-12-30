@@ -57,6 +57,7 @@ class OrderListView(APIView):
                 town=v["delivery"]["town"].strip(),
                 address=v["delivery"]["address"].strip(),
                 notes=v["delivery"]["notes"],
+                pickup_point=v["delivery"]["pickup_point"],
                 payment_method=v["payment"]["method"],
                 payment_phone=v["payment"]["phone"],
                 save_address=v["save_address"],

@@ -185,6 +185,7 @@ def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
     if not q:
         return qs
     match = Q(number__icontains=q) | Q(name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q)
+    match |= Q(pickup_name__icontains=q)
     phone = normalize_phone(q)
     if phone:
         match |= Q(phone=phone) | Q(payment_phone=phone)
@@ -252,7 +253,8 @@ def export_rows(qs: QuerySet[Order]) -> Iterator[list]:
         yield [_cell(v) for v in (
             o.number, _when(o.placed_at), o.get_status_display(), _when(o.paid_at), o.name, o.email, phone,
             "; ".join(f"{i.qty} x {i.name}{f' ({i.variant_label})' if i.variant_label else ''}" for i in items),
-            sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town, o.address,
+            sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town,
+            ", ".join(p for p in (o.address or o.pickup_name, o.pickup_address) if p),
             o.get_payment_method_display(), ", ".join(p.receipt for p in paid if p.receipt),
             o.subtotal, o.delivery_fee, o.discount, o.coupon_code, o.total, o.vat_amount, float(o.vat_rate),
             "Yes" if o.refund_due else "",
@@ -267,15 +269,22 @@ def get_order(number: str) -> Order | None:
     )
 
 
-def set_status(order: Order, to: str, staff, note: str = "") -> Order:
+def set_status(order: Order, to: str, staff, note: str = "", paid_with: str = "", receipt: str = "") -> Order:
     """Staff move an order along (confirmed, shipped, delivered) or cancel it. The transition sends the
-    buyer's SMS. Paid and payment-failed only ever come from the payment provider."""
+    buyer's SMS. Paid and payment-failed only ever come from the payment provider, except that delivering a
+    pay-on-delivery order records how the buyer paid."""
     if to not in STAFF_CAN_SET:
         raise ValidationError({"status": [PAYMENT_DRIVEN]})
     try:
-        return orders.transition(
-            order, to, by=staff, note=note or ("Cancelled by Bigstore" if to == S.CANCELLED else "")
-        )
+        with transaction.atomic():
+            if to == S.DELIVERED and order.status == S.SHIPPED and order.to_collect:
+                from apps.payments.services import record_collection
+
+                paid = record_collection(order, paid_with, receipt)
+                note = note or f"Paid Ksh{paid.amount:,}, {paid.get_paid_with_display()} {paid.receipt}".strip()
+            return orders.transition(
+                order, to, by=staff, note=note or ("Cancelled by Bigstore" if to == S.CANCELLED else "")
+            )
     except orders.TransitionError as exc:
         raise ValidationError({"status": [str(exc)]}) from exc
 
@@ -430,7 +439,7 @@ def report(period: str = "month", now=None) -> dict:
         entry = counties.setdefault(name, {"key": name, "name": name, "orders": 0, "revenue": 0})
         entry["orders"] += row["orders"]
         entry["revenue"] += row["revenue"]
-    methods = {"mpesa": "M-Pesa (SasaPay)", "card": "Card (Paystack)"}
+    methods = {"mpesa": "M-Pesa (SasaPay)", "card": "Card (Paystack)", "cod": "Pay on delivery"}
     by_method = [
         {"key": r["payment_method"], "name": methods.get(r["payment_method"], r["payment_method"]),
          "orders": r["orders"], "revenue": r["revenue"]}

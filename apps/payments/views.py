@@ -14,7 +14,6 @@ from rest_framework.views import APIView
 from apps.core.phone import normalize_phone
 from apps.integrations import config
 from apps.orders import services as orders
-from apps.orders.models import Order
 from apps.orders.serializers import MPESA_PHONE, OrderSerializer
 from apps.orders.throttles import GuestOrderLookupThrottle, PlaceOrderThrottle
 
@@ -87,7 +86,7 @@ def paystack_webhook(request):
 
 class RetrySerializer(serializers.Serializer):
     method = serializers.ChoiceField(
-        choices=Order.PaymentMethod.values, error_messages={"invalid_choice": "Choose M-Pesa or card."}
+        choices=["mpesa", "card"], error_messages={"invalid_choice": "Choose M-Pesa or card."}
     )
     phone = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=32, default="")
 

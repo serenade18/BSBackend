@@ -148,6 +148,8 @@ def _receipt(order: Order) -> str:
 
 
 def _paid_with(order: Order, receipt: str) -> str:
+    if order.is_cod:
+        return "Paid on delivery" if order.paid_at else "Pay when you get your order"
     if order.payment_method == Order.PaymentMethod.CARD:
         return "Paid by card"
     return f"M-Pesa receipt {receipt}" if receipt else "Paid with M-Pesa"
@@ -174,11 +176,15 @@ def _by_merchant(order: Order) -> dict:
 
 
 def _placed(order: Order, frm: str, key: str) -> None:
-    paid = _paid_with(order, _receipt(order))
+    ready = "ready" if order.is_pickup else "on its way"
+    if order.is_cod:
+        text = f"Bigstore: We've got order {order.number}. You'll pay {money(order.total)} when you get it."
+    else:
+        paid = _paid_with(order, _receipt(order))
+        text = f"Bigstore: We've received {money(order.total)} for order {order.number}. {paid}."
     sms(
         order.phone,
-        f"Bigstore: We've received {money(order.total)} for order {order.number}. {paid}. "
-        "We'll text you when it's on its way.",
+        f"{text} We'll text you when it's {ready}.",
         template="order_placed",
         key=f"{key}-buyer-sms",
         order=order,
@@ -193,7 +199,8 @@ def _placed(order: Order, frm: str, key: str) -> None:
         value = sum(i.price * i.qty for i in items)
         sms(
             merchant.contact_phone,
-            f"Bigstore: New paid order {order.number}: {units} item{'s' if units != 1 else ''}, {money(value)}. "
+            f"Bigstore: New {'pay-on-delivery' if order.is_cod else 'paid'} order {order.number}: "
+            f"{units} item{'s' if units != 1 else ''}, {money(value)}. "
             f"{where}. Details are in your email.",
             template="merchant_order",
             key=f"{key}-merchant-{merchant.pk}-sms",
@@ -209,15 +216,19 @@ def _placed(order: Order, frm: str, key: str) -> None:
 
 
 def _confirmed(order: Order, frm: str, key: str) -> None:
-    sms(order.phone, f"Bigstore: Order {order.number} is confirmed. We'll text you when it's on its way.",
+    sms(order.phone, f"Bigstore: Order {order.number} is confirmed. "
+        f"We'll text you when it's {'ready' if order.is_pickup else 'on its way'}.",
         template="order_confirmed", key=f"{key}-buyer-sms", order=order)  # fmt: skip
 
 
 def _shipped(order: Order, frm: str, key: str) -> None:
     if order.delivery_method == Order.DeliveryMethod.PICKUP:
-        text = f"Bigstore: Order {order.number} is ready for pickup. Bring your order number and ID."
+        where = f" at {order.pickup_name}, {order.pickup_address}" if order.pickup_name else ""
+        text = f"Bigstore: Order {order.number} is ready for pickup{where}. Bring your order number and ID."
     else:
         text = f"Bigstore: Order {order.number} is on its way. Arrives in {order.delivery_eta}."
+    if order.to_collect:
+        text += f" Pay {money(order.to_collect)}."
     sms(order.phone, text, template="order_shipped", key=f"{key}-buyer-sms", order=order)
 
 

@@ -5,6 +5,9 @@
            ▼
      payment_failed ─► (buyer retries) ─► awaiting_payment         awaiting_payment ─► cancelled (buyer)
 
+A pay-on-delivery order starts at placed, unpaid (paid_at is empty). It can only become delivered once staff have
+recorded the payment (payments.services.record_collection).
+
 Stock is reserved when the order is created, released when payment fails or the order is cancelled
 before it ships, and reserved again when the buyer retries a failed payment.
 """
@@ -58,6 +61,7 @@ ONLY_LEFT = "{name} has only {n} left."
 EMPTY = "Add something to your cart first."
 BAD_CHOICE = "Choose the storage and colour for {name} again."
 PRICES_CHANGED = "Prices have changed since you opened this page. Check the new total, then pay."
+RECORD_PAYMENT = "Record how the buyer paid before marking this order delivered."
 CANT_CANCEL = "This order can no longer be cancelled. Contact Bigstore for help."
 
 
@@ -125,12 +129,14 @@ def transition(order: Order, to: str, by=None, note: str = "") -> Order:
     frm = order.status
     if to not in ALLOWED.get(frm, set()):
         raise TransitionError(transition_message(order, to))
+    if to == S.DELIVERED and order.is_cod and order.paid_at is None:
+        raise TransitionError(RECORD_PAYMENT)
 
     if to == S.PAYMENT_FAILED or (to == S.CANCELLED and frm in HOLDS_STOCK):
         _release(order)
     if frm == S.PAYMENT_FAILED and to == S.AWAITING_PAYMENT:
         _reserve(order)
-    if to == S.PLACED:
+    if to == S.PLACED and not order.is_cod:
         order.paid_at = order.paid_at or timezone.now()
     if to == S.CANCELLED:
         order.refund_due = order.paid_at is not None
@@ -175,6 +181,7 @@ class NewOrder:
     town: str = ""
     address: str = ""
     notes: str = ""
+    pickup_point: int | None = None
     payment_phone: str = ""
     save_address: bool = False
     coupon: str = ""
@@ -249,12 +256,16 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             if compare_at and compare_at > price:
                 savings += (compare_at - price) * line["qty"]
             priced.append(promotions.Line(price * line["qty"], promotions.live_deal(v) is not None))
-        quote = delivery.quote(data.delivery_method, data.county, subtotal)
         pickup = data.delivery_method == Order.DeliveryMethod.PICKUP
+        cod = data.payment_method == Order.PaymentMethod.COD
+        point = delivery.chosen_point(data.pickup_point) if pickup else None
+        quote = delivery.quote(data.delivery_method, data.county, subtotal, point=point)
         coupon, discount = _coupon(data, user, priced, quote.fee)
         total = subtotal - discount + quote.fee
         if data.expected_total is not None and data.expected_total != total:
             raise ValidationError({"total": [PRICES_CHANGED]})
+        if cod:
+            delivery.check_pay_on_delivery(data.delivery_method, point, total)
 
         order = _save_with_number(
             user=user if user is not None and user.is_authenticated else None,
@@ -267,6 +278,11 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             address="" if pickup else data.address,
             notes="" if pickup else data.notes,
             delivery_eta=quote.eta,
+            pickup_point=point,
+            pickup_name=point.name if point else "",
+            pickup_address=point.place if point else "",
+            pickup_phone=point.phone if point else "",
+            pickup_hours=point.hours if point else "",
             subtotal=subtotal,
             savings=savings,
             delivery_fee=quote.fee,
@@ -275,6 +291,7 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             coupon_code=coupon.code if coupon else "",
             total=total,
             **VatSettings.get_solo().on_order(total),
+            status=S.PLACED if cod else S.AWAITING_PAYMENT,
             payment_method=data.payment_method,
             payment_phone=data.payment_phone if data.payment_method == Order.PaymentMethod.MPESA else "",
         )
@@ -296,12 +313,21 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             )
         for vid, qty in wanted.items():  # reserve the stock
             ProductVariant.objects.filter(pk=vid).update(stock=F("stock") - qty)
-        OrderEvent.objects.create(order=order, to_status=S.AWAITING_PAYMENT, by=order.user, at=order.placed_at)
+        event = OrderEvent.objects.create(
+            order=order,
+            to_status=order.status,
+            by=order.user,
+            note="Pay on delivery" if cod else "",
+            at=order.placed_at,
+        )
 
         if data.save_address and order.user and not pickup:
             _save_address(order)
 
-        transaction.on_commit(lambda: start_payment(order))
+        if cod:
+            transaction.on_commit(lambda: _notify(order, "", S.PLACED, event.pk))  # nothing to pay yet
+        else:
+            transaction.on_commit(lambda: start_payment(order))
     logger.info("Order %s created (%s, phone %s)", order.number, order.payment_method, mask(order.phone))
     return order
 

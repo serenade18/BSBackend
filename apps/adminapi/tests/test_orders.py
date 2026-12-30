@@ -72,7 +72,7 @@ def test_detail_has_events_payments_and_notifications(admin_api, book):
     ]  # fmt: skip
     assert data["payments"][0] | {"createdAt": None} == {
         "reference": "BS-ref-1", "provider": "paystack", "method": "card", "amount": 240300, "status": "succeeded",
-        "phone": None, "receipt": None, "failureReason": None, "createdAt": None, "completedAt": None,
+        "phone": None, "receipt": None, "paidWith": None, "failureReason": None, "createdAt": None, "completedAt": None,
     }  # fmt: skip
     assert data["notifications"] == [{"channel": "sms", "template": "order_shipped", "to": "2547****111",
                                       "status": "sent", "error": None, "sentAt": None}]  # fmt: skip

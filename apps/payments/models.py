@@ -9,12 +9,20 @@ class Payment(TimeStamped):
     """One attempt to pay for an order. An order can have several (a retry after a failure is a new one).
 
     Only payments.services.confirm_payment() marks a payment succeeded, from the provider's own answer
-    (SasaPay's status API, Paystack's verify), never from a callback body alone.
+    (SasaPay's status API, Paystack's verify), never from a callback body alone. The exception is pay on delivery:
+    staff record what was collected (payments.services.record_collection).
     """
 
     class Provider(models.TextChoices):
         SASAPAY = "sasapay", "SasaPay (M-Pesa)"
         PAYSTACK = "paystack", "Paystack (card)"
+        COLLECTED = "collected", "Paid on delivery"
+
+    class PaidWith(models.TextChoices):
+        CASH = "cash", "Cash"
+        MPESA = "mpesa", "M-Pesa"
+        CARD = "card", "Card"
+        POSTAPAY = "postapay", "PostaPay"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -26,6 +34,7 @@ class Payment(TimeStamped):
     provider = models.CharField(max_length=10, choices=Provider.choices)
     method = models.CharField(max_length=10, choices=Order.PaymentMethod.choices)
     amount = models.PositiveIntegerField(help_text="Ksh: the order total when the attempt started")
+    paid_with = models.CharField(max_length=10, choices=PaidWith.choices, blank=True, help_text="Pay on delivery only")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     phone = PhoneNumberField(blank=True)
     reference = models.CharField(max_length=40, unique=True, help_text="Ours, e.g. BS2612014795-1")
