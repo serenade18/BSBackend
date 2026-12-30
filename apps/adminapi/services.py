@@ -226,8 +226,8 @@ def admin_orders(
 
 EXPORT_COLUMNS = (
     "Order", "Placed", "Status", "Paid", "Customer", "Email", "Phone", "Items", "Units", "Delivery", "County", "Town",
-    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Total (Ksh)", "VAT in total (Ksh)",
-    "VAT rate (%)", "Refund due",
+    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Discount (Ksh)", "Coupon",
+    "Total (Ksh)", "VAT in total (Ksh)", "VAT rate (%)", "Refund due",
 )  # fmt: skip
 
 
@@ -254,7 +254,8 @@ def export_rows(qs: QuerySet[Order]) -> Iterator[list]:
             "; ".join(f"{i.qty} x {i.name}{f' ({i.variant_label})' if i.variant_label else ''}" for i in items),
             sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town, o.address,
             o.get_payment_method_display(), ", ".join(p.receipt for p in paid if p.receipt),
-            o.subtotal, o.delivery_fee, o.total, o.vat_amount, float(o.vat_rate), "Yes" if o.refund_due else "",
+            o.subtotal, o.delivery_fee, o.discount, o.coupon_code, o.total, o.vat_amount, float(o.vat_rate),
+            "Yes" if o.refund_due else "",
         )]  # fmt: skip
 
 

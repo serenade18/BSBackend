@@ -529,6 +529,24 @@ called once per idempotency key; merchant emails contain only their items.
   `src/lib/data.ts` shapes. Cached 5 minutes.
 - `seed_content` loads the current home page content.
 
+### 4.11 `promotions` (timed deals and coupons)
+- **Deal** (`name`, `starts_at`, `ends_at`, `active`) with **DealItem**s (`variant`, `price`). While a deal runs, its price
+  *is* the size's price everywhere: `price` / `compareAtPrice` in every product shape, and in orders. The lowest running
+  deal wins, and one that isn't below the size's own price is ignored. Products and `storageOptions` carry
+  `deal: {name, endsAt, regularPrice, regularCompareAtPrice} | null`, so an open page can go back to the usual price on time.
+  `GET /api/products/?deals=true` (ending soonest first); `/api/home/` has `deals` (up to 8). Cached catalogue responses
+  expire no later than the next deal's start or end.
+- **Coupon** (`code`, `kind` `percent` | `fixed` | `free_delivery`, `value`, `max_discount`, `min_spend`, `starts_at`,
+  `ends_at`, `usage_limit`, `per_customer`, `with_deals`, `active`). 0 means no limit. Items in a running deal don't count
+  unless `with_deals`. An order always leaves at least Ksh 1 to pay.
+- `POST /api/coupons/check/` `{code, items: [{productId, qty}]}` → `{code, kind, discount}`, or `{"coupon": ["…"]}`. For
+  `free_delivery` the discount is 0 here: it equals the delivery fee, which isn't known yet. Throttled per IP
+  (`THROTTLE_COUPON_CHECK`, default `40/min`).
+- `POST /api/orders/` also takes `coupon` and `expectedTotal`. The server works out the discount itself; when its total isn't
+  the one the buyer saw, nothing is placed and it answers `{"total": ["…"]}`. Orders keep `discount` and `couponCode`.
+  Every order holds one of the coupon's uses, except cancelled ones and failed payments. VAT is worked out after the discount.
+- `/api/admin/coupons/` and `/api/admin/deals/` (GET, POST; PATCH and DELETE on `{id}/`): administrators and marketing.
+
 ---
 
 ## 5. Security checklist

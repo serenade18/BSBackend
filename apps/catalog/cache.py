@@ -1,8 +1,10 @@
 """Catalogue responses are cached in Redis for 5 minutes and dropped as soon as anything they
 show changes (any save or delete bumps a version number that is part of every key). The store's own
-cache of them is dropped at the same moment (apps/core/store_cache.py)."""
+cache of them is dropped at the same moment (apps/core/store_cache.py). When a timed deal starts or ends sooner than
+that, they are cached only until then."""
 
 from functools import wraps
+from math import ceil
 
 from django.core.cache import cache
 from rest_framework.response import Response
@@ -30,6 +32,13 @@ def clear() -> None:
     refresh_store()
 
 
+def _ttl() -> int:
+    from apps.promotions.services import seconds_to_next_change
+
+    change = seconds_to_next_change()
+    return TTL if change is None else max(1, min(TTL, ceil(change)))
+
+
 def cached(view_method):
     """Cache a GET handler's 200 responses by full URL (host included: image URLs are absolute)."""
 
@@ -41,7 +50,7 @@ def cached(view_method):
             return Response(data)
         response = view_method(self, request, *args, **kwargs)
         if response.status_code == 200:
-            cache.set(key, response.data, TTL)
+            cache.set(key, response.data, _ttl())
         return response
 
     return wrapper

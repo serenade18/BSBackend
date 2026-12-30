@@ -95,6 +95,8 @@ class OrderCreateSerializer(serializers.Serializer):
     delivery = DeliveryInputSerializer()
     payment = PaymentInputSerializer()
     save_address = serializers.BooleanField(required=False, default=False)
+    coupon = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=60, default="")
+    expected_total = serializers.IntegerField(required=False, allow_null=True, default=None)
 
 
 # ---- VAT settings -------------------------------------------------------------------------------
@@ -171,8 +173,8 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ["number", "placed_at", "status", "items", "subtotal", "savings", "delivery_fee", "total",
-                  "vat_rate", "vat_amount", "seller_pin",
+        fields = ["number", "placed_at", "status", "items", "subtotal", "savings", "delivery_fee",
+                  "discount", "coupon_code", "total", "vat_rate", "vat_amount", "seller_pin",
                   "contact", "delivery", "payment", "timeline"]  # fmt: skip
 
     def get_items(self, obj) -> list[dict]:

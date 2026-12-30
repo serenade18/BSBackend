@@ -28,6 +28,8 @@ from apps.catalog.models import ProductVariant
 from apps.core.images import image_asset
 from apps.core.phone import mask
 from apps.delivery import services as delivery
+from apps.promotions import services as promotions
+from apps.promotions.models import Coupon
 
 from .models import Order, OrderEvent, OrderItem, OrderStatus, VatSettings
 
@@ -55,6 +57,7 @@ OUT_OF_STOCK = "{name} is out of stock. Remove it from your cart."
 ONLY_LEFT = "{name} has only {n} left."
 EMPTY = "Add something to your cart first."
 BAD_CHOICE = "Choose the storage and colour for {name} again."
+PRICES_CHANGED = "Prices have changed since you opened this page. Check the new total, then pay."
 CANT_CANCEL = "This order can no longer be cancelled. Contact Bigstore for help."
 
 
@@ -85,7 +88,11 @@ def _release(order: Order) -> None:
 
 
 def _reserve(order: Order) -> None:
-    """Take stock for the order's items again (a retried payment). Fails if it has run out meanwhile."""
+    """Take stock for the order's items again (a retried payment), and the coupon's use. Fails if either has run out
+    meanwhile."""
+    if order.coupon_id:
+        coupon = Coupon.objects.select_for_update().get(pk=order.coupon_id)
+        promotions.check_uses(coupon, user=order.user, email=order.email, phone=order.phone, exclude=order)
     wanted = defaultdict(int)
     names = {}
     for item in order.items.all():
@@ -170,6 +177,8 @@ class NewOrder:
     notes: str = ""
     payment_phone: str = ""
     save_address: bool = False
+    coupon: str = ""
+    expected_total: int | None = None  # what the buyer was shown; a different total is refused, never charged
     extra: dict = field(default_factory=dict)
 
 
@@ -232,13 +241,20 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
 
         # Server prices only: whatever the browser sent is ignored
         subtotal = savings = 0
+        priced = []  # for the coupon
         for line in lines:
             v = visible[line["product_id"]]
-            subtotal += v.price * line["qty"]
-            if v.compare_at_price and v.compare_at_price > v.price:
-                savings += (v.compare_at_price - v.price) * line["qty"]
+            price, compare_at = catalog.shown_price(v)  # the timed deal's price while one is running
+            subtotal += price * line["qty"]
+            if compare_at and compare_at > price:
+                savings += (compare_at - price) * line["qty"]
+            priced.append(promotions.Line(price * line["qty"], promotions.live_deal(v) is not None))
         quote = delivery.quote(data.delivery_method, data.county, subtotal)
         pickup = data.delivery_method == Order.DeliveryMethod.PICKUP
+        coupon, discount = _coupon(data, user, priced, quote.fee)
+        total = subtotal - discount + quote.fee
+        if data.expected_total is not None and data.expected_total != total:
+            raise ValidationError({"total": [PRICES_CHANGED]})
 
         order = _save_with_number(
             user=user if user is not None and user.is_authenticated else None,
@@ -254,13 +270,17 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             subtotal=subtotal,
             savings=savings,
             delivery_fee=quote.fee,
-            total=subtotal + quote.fee,
-            **VatSettings.get_solo().on_order(subtotal + quote.fee),
+            discount=discount,
+            coupon=coupon,
+            coupon_code=coupon.code if coupon else "",
+            total=total,
+            **VatSettings.get_solo().on_order(total),
             payment_method=data.payment_method,
             payment_phone=data.payment_phone if data.payment_method == Order.PaymentMethod.MPESA else "",
         )
         for line in lines:
             v = visible[line["product_id"]]
+            price, compare_at = catalog.shown_price(v)
             image = image_asset(v.image, v.image_alt, request, v.image_width, v.image_height)
             OrderItem.objects.create(
                 order=order,
@@ -269,8 +289,8 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
                 commission_rate=v.product.merchant.commission_rate if v.product.merchant_id else 0,
                 name=_display_name(v),
                 variant_label=line["variant"],
-                price=v.price,
-                compare_at_price=v.compare_at_price,
+                price=price,
+                compare_at_price=compare_at,
                 image_url=image["src"] if image else "",
                 qty=line["qty"],
             )
@@ -284,6 +304,15 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
         transaction.on_commit(lambda: start_payment(order))
     logger.info("Order %s created (%s, phone %s)", order.number, order.payment_method, mask(order.phone))
     return order
+
+
+def _coupon(data: NewOrder, user, lines: list[promotions.Line], fee: int):
+    """(coupon, discount). A code that ends up taking nothing off (free delivery on a pickup) isn't used up."""
+    if not data.coupon.strip():
+        return None, 0
+    applied = promotions.apply(data.coupon, lines, user=user, email=data.email, phone=data.phone, lock=True)
+    discount = fee if applied.coupon.kind == Coupon.Kind.FREE_DELIVERY else applied.discount
+    return (applied.coupon, discount) if discount else (None, 0)
 
 
 def _display_name(variant: ProductVariant) -> str:

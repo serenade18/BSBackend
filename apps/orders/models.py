@@ -85,6 +85,11 @@ class Order(TimeStamped):
     subtotal = models.PositiveIntegerField()
     savings = models.PositiveIntegerField(default=0)
     delivery_fee = models.PositiveIntegerField(default=0)
+    discount = models.PositiveIntegerField(default=0, help_text="Taken off by the coupon")
+    coupon = models.ForeignKey(
+        "promotions.Coupon", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
+    )
+    coupon_code = models.CharField(max_length=24, blank=True, help_text="A copy, kept if the coupon is deleted")
     total = models.PositiveIntegerField()
     vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0, help_text="Percent; 0: no VAT")
     vat_amount = models.PositiveIntegerField(default=0, help_text="Already in the total, not added to it")

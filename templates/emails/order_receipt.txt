@@ -5,7 +5,8 @@ We've received your payment for order {{ order.number }}. We're getting it ready
 {% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }}
 {% endfor %}
 Subtotal: KES {{ order.subtotal|intcomma }}{% if order.savings %}
-You saved: KES {{ order.savings|intcomma }}{% endif %}
+You saved: KES {{ order.savings|intcomma }}{% endif %}{% if order.discount %}
+Code {{ order.coupon_code }}: -KES {{ order.discount|intcomma }}{% endif %}
 {% if pickup %}Pickup{% else %}Delivery{% endif %}: {% if order.delivery_fee %}KES {{ order.delivery_fee|intcomma }}{% else %}Free{% endif %}
 Total paid: KES {{ order.total|intcomma }}{% if order.vat_amount %}
 Includes VAT ({{ order.vat_rate|floatformat:"-2" }}%): KES {{ order.vat_amount|intcomma }}{% endif %}

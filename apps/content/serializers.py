@@ -103,6 +103,7 @@ class HomeSerializer(serializers.Serializer):
     hero_slides = HeroSlideSerializer(many=True)
     promo_banners = PromoBannerSerializer(many=True)
     category_tiles = CategoryTileSerializer(many=True)
+    deals = ProductSerializer(many=True)
     best_sellers = ProductSerializer(many=True)
     brands = BrandSerializer(many=True)
     news_posts = NewsPostSerializer(many=True)

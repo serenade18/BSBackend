@@ -31,11 +31,12 @@ def test_seeded_s25_ultra_matches_the_spec_example(seeded, api):
         "id": 1, "slug": "galaxy-s25-ultra-256", "name": "Samsung Galaxy S25 Ultra 256GB", "brand": "Samsung",
         "price": 120000, "compareAtPrice": 130000, "category": "smartphones", "spec": "256GB · 12GB RAM",
         "storage": "256GB", "option": None, "group": "new", "merchant": "Bigstore",
-        "comingSoon": False, "inStock": True,
+        "comingSoon": False, "inStock": True, "deal": None,
     }  # fmt: skip
     detail = api.get("/api/products/galaxy-s25-ultra-256/").json()
     assert detail["storageOptions"][1] == {
-        "label": "512GB", "price": 130000, "compareAtPrice": 140000, "slug": "galaxy-s25-ultra-512"
+        "label": "512GB", "price": 130000, "compareAtPrice": 140000, "slug": "galaxy-s25-ultra-512",
+        "deal": None,
     }  # fmt: skip
     assert detail["colours"][0] == {"name": "Titanium Silverblue", "hex": "#B7C3D6"}
     assert detail["specs"][0] == {"label": "Display", "value": '6.9" Dynamic AMOLED 2X, 120Hz'}

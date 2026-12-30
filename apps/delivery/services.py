@@ -63,5 +63,5 @@ def quote_items(method: str, county: str, items: Iterable[dict]) -> Quote:
             raise ValidationError({"items": [UNKNOWN]})
         if catalog.is_coming_soon(variant):
             raise ValidationError({"items": [COMING_SOON.format(name=variant.name)]})
-        subtotal += variant.price * item["qty"]
+        subtotal += catalog.shown_price(variant)[0] * item["qty"]
     return quote(method, county, subtotal)

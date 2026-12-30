@@ -60,6 +60,8 @@ class OrderListView(APIView):
                 payment_method=v["payment"]["method"],
                 payment_phone=v["payment"]["phone"],
                 save_address=v["save_address"],
+                coupon=v["coupon"] or "",
+                expected_total=v["expected_total"],
             ),
             user=request.user,
             request=request,

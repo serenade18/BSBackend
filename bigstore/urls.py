@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/", include("apps.cart.urls")),
     path("api/", include("apps.payments.urls")),  # before orders: orders/<number>/pay/
     path("api/", include("apps.orders.urls")),
+    path("api/", include("apps.promotions.urls")),
     path("api/", include("apps.adminapi.urls")),
     path("api/", include("apps.content.urls")),
     path("api/", include("apps.media.urls")),
