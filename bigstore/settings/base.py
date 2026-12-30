@@ -84,6 +84,9 @@ TEMPLATES = [
 
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres://bigstore:bigstore@localhost:5432/bigstore")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# Keep a connection for a minute: opening one per request is slow when the database is on another server
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=0)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Redis for the cache (catalogue responses, throttles) and later the Celery queue. Optional for small
@@ -124,6 +127,7 @@ AWS_LOCATION = env("AWS_LOCATION", default="")  # folder in the bucket, e.g. "st
 AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="") or None
 AWS_QUERYSTRING_AUTH = False  # public product images; nothing private is uploaded
 AWS_S3_FILE_OVERWRITE = False
+AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "public, max-age=31536000, immutable"}  # every upload has its own name
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage"
