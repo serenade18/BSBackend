@@ -25,7 +25,7 @@ def test_guest_order_matches_the_spec_shape(api, shop):
         "status": "awaiting_payment",
         "items": [{"productId": tv.id, "name": 'TCL 75C645 75" 4K QLED', "variant": "", "qty": 1, "price": 196800,
                    "merchant": "TCL Official Store"}],
-        "subtotal": 196800, "savings": 0, "deliveryFee": 300, "total": 197100,
+        "subtotal": 196800, "savings": 0, "deliveryFee": 300, "total": 197100, "vatRate": 0, "vatAmount": 0, "sellerPin": "",
         "contact": {"name": "Jane Wanjiku", "phone": "254712345678", "email": "jane@example.com"},
         "delivery": {"method": "delivery", "county": "Nairobi", "town": "Kilimani",
                      "address": "Argwings Kodhek Rd, Apt 5B", "notes": "", "eta": "1–2 business days"},

@@ -6,10 +6,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.admin_api import AdminAPIView
 from apps.core.pagination import Standard
 
 from . import services
-from .serializers import OrderCreateSerializer, OrderSerializer
+from .models import VatSettings
+from .serializers import OrderCreateSerializer, OrderSerializer, PublicVatSerializer, VatSettingsSerializer
 from .throttles import GuestOrderLookupThrottle, PlaceOrderThrottle
 
 FIELD_ERRORS = OpenApiResponse(description="Field errors")
@@ -111,3 +113,30 @@ class OrderCancelView(APIView):
         except services.TransitionError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return _out(request, services.find_for_viewer(number, request.user))
+
+
+@extend_schema(tags=["orders"])
+class VatView(APIView):
+    """Whether prices include VAT, and the rate, for checkout."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    @extend_schema(responses={200: PublicVatSerializer})
+    def get(self, request):
+        return Response(PublicVatSerializer(VatSettings.get_solo()).data)
+
+
+@extend_schema(tags=["admin settings"])
+class AdminVatView(AdminAPIView):
+    @extend_schema(responses={200: VatSettingsSerializer})
+    def get(self, request):
+        return Response(VatSettingsSerializer(VatSettings.get_solo()).data)
+
+    @extend_schema(request=VatSettingsSerializer, responses={200: VatSettingsSerializer, 400: FIELD_ERRORS})
+    def put(self, request):
+        """Applies to orders placed from now on; earlier orders keep what they had."""
+        data = VatSettingsSerializer(VatSettings.get_solo(), data=request.data)
+        data.is_valid(raise_exception=True)
+        data.save()
+        return Response(data.data)

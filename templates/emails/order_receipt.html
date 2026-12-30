@@ -11,6 +11,7 @@
   {% if order.savings %}<tr><td style="padding:3px 0;color:#475467;">You saved</td><td align="right" style="color:#067647;">KES {{ order.savings|intcomma }}</td></tr>{% endif %}
   <tr><td style="padding:3px 0;color:#475467;">{% if pickup %}Pickup{% else %}Delivery{% endif %}</td><td align="right">{% if order.delivery_fee %}KES {{ order.delivery_fee|intcomma }}{% else %}Free{% endif %}</td></tr>
   <tr><td style="padding:8px 0 0;font-size:16px;font-weight:bold;">Total paid</td><td align="right" style="padding:8px 0 0;font-size:16px;font-weight:bold;">KES {{ order.total|intcomma }}</td></tr>
+  {% if order.vat_amount %}<tr><td style="padding:3px 0;color:#475467;">Includes VAT ({{ order.vat_rate|floatformat:"-2" }}%)</td><td align="right">KES {{ order.vat_amount|intcomma }}</td></tr>{% endif %}
   <tr><td colspan="2" style="padding:4px 0 0;color:#475467;">{{ paid_with }}</td></tr>
 </table>
 {% include "emails/_delivery.html" %}

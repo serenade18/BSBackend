@@ -1,12 +1,15 @@
 """Checkout input (messages from the frontend's validateCheckout) and the Order JSON (frontend `Order`)."""
 
+import re
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.accounts.serializers import EmailField, PhoneField
 from apps.core.kenya import COUNTIES
 from apps.core.phone import normalize_phone
 
-from .models import Order, OrderStatus
+from .models import Order, OrderStatus, VatSettings
 
 FULL_NAME = "Enter your first and last name."
 COUNTY = "Choose your county."
@@ -94,6 +97,52 @@ class OrderCreateSerializer(serializers.Serializer):
     save_address = serializers.BooleanField(required=False, default=False)
 
 
+# ---- VAT settings -------------------------------------------------------------------------------
+
+VAT_RATE = "Enter a rate between 0.01 and 99, like 16."
+VAT_PIN = "Enter the business's KRA PIN, like P051234567X."
+
+
+class PublicVatSerializer(serializers.ModelSerializer):
+    """What checkout needs to show the VAT in the total."""
+
+    rate = serializers.FloatField()
+
+    class Meta:
+        model = VatSettings
+        fields = ["enabled", "rate"]
+
+
+class VatSettingsSerializer(serializers.ModelSerializer):
+    """GET and PUT /api/admin/settings/vat/. VAT can't be switched on without the PIN."""
+
+    enabled = serializers.BooleanField()
+    rate = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0.01"), max_value=99, coerce_to_string=False,
+        error_messages={**_messages(VAT_RATE), "min_value": VAT_RATE, "max_value": VAT_RATE, "max_digits": VAT_RATE,
+                        "max_decimal_places": VAT_RATE, "max_whole_digits": VAT_RATE},
+    )  # fmt: skip
+    pin = serializers.CharField(allow_blank=True, max_length=20, error_messages={"max_length": VAT_PIN})
+
+    class Meta:
+        model = VatSettings
+        fields = ["enabled", "rate", "pin"]
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), "rate": float(obj.rate)}  # a JSON number, not "16.00"
+
+    def validate_pin(self, value):
+        value = value.replace(" ", "").upper()
+        if value and not re.fullmatch(r"[AP][0-9]{9}[A-Z]", value):
+            raise serializers.ValidationError(VAT_PIN)
+        return value
+
+    def validate(self, attrs):
+        if attrs["enabled"] and not attrs["pin"]:
+            raise serializers.ValidationError({"pin": [VAT_PIN]})
+        return attrs
+
+
 # ---- Output -------------------------------------------------------------------------------------
 
 PROVIDERS = {"mpesa": "sasapay", "card": "paystack"}
@@ -118,10 +167,12 @@ class OrderSerializer(serializers.ModelSerializer):
     delivery = serializers.SerializerMethodField()
     payment = serializers.SerializerMethodField()
     timeline = serializers.SerializerMethodField()
+    vat_rate = serializers.FloatField(read_only=True)
 
     class Meta:
         model = Order
         fields = ["number", "placed_at", "status", "items", "subtotal", "savings", "delivery_fee", "total",
+                  "vat_rate", "vat_amount", "seller_pin",
                   "contact", "delivery", "payment", "timeline"]  # fmt: skip
 
     def get_items(self, obj) -> list[dict]:

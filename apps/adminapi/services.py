@@ -224,7 +224,8 @@ def admin_orders(
 
 EXPORT_COLUMNS = (
     "Order", "Placed", "Status", "Paid", "Customer", "Email", "Phone", "Items", "Units", "Delivery", "County", "Town",
-    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Total (Ksh)", "Refund due",
+    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Total (Ksh)", "VAT in total (Ksh)",
+    "VAT rate (%)", "Refund due",
 )  # fmt: skip
 
 
@@ -251,7 +252,7 @@ def export_rows(qs: QuerySet[Order]) -> Iterator[list]:
             "; ".join(f"{i.qty} x {i.name}{f' ({i.variant_label})' if i.variant_label else ''}" for i in items),
             sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town, o.address,
             o.get_payment_method_display(), ", ".join(p.receipt for p in paid if p.receipt),
-            o.subtotal, o.delivery_fee, o.total, "Yes" if o.refund_due else "",
+            o.subtotal, o.delivery_fee, o.total, o.vat_amount, float(o.vat_rate), "Yes" if o.refund_due else "",
         )]  # fmt: skip
 
 
@@ -409,7 +410,7 @@ def report(period: str = "month", now=None) -> dict:
     """GET /api/admin/reports/?period=today|week|month|all (paid, non-cancelled orders)."""
     period = period if period in PERIODS else "month"
     qs = _in_period(paid_orders(), period, now)
-    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"))
+    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"), vat=Sum("vat_amount"))
     items = OrderItem.objects.filter(order__in=qs)
 
     counties = {}
@@ -428,6 +429,7 @@ def report(period: str = "month", now=None) -> dict:
         "period": period,
         "revenue": totals["revenue"] or 0,
         "orders": totals["orders"],
+        "vat": totals["vat"] or 0,
         "by_category": _split(items, "variant__product__category__slug", "variant__product__category__name"),
         "by_brand": _split(items, "variant__product__brand", "variant__product__brand"),
         "by_merchant": _split(items, "merchant__slug", "merchant__name"),

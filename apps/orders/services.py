@@ -29,7 +29,7 @@ from apps.core.images import image_asset
 from apps.core.phone import mask
 from apps.delivery import services as delivery
 
-from .models import Order, OrderEvent, OrderItem, OrderStatus
+from .models import Order, OrderEvent, OrderItem, OrderStatus, VatSettings
 
 logger = logging.getLogger(__name__)
 S = OrderStatus
@@ -257,6 +257,7 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
             savings=savings,
             delivery_fee=quote.fee,
             total=subtotal + quote.fee,
+            **VatSettings.get_solo().on_order(subtotal + quote.fee),
             payment_method=data.payment_method,
             payment_phone=data.payment_phone if data.payment_method == Order.PaymentMethod.MPESA else "",
         )

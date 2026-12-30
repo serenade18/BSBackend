@@ -1,5 +1,7 @@
 """Orders, their items (copied at the moment of purchase) and their status history."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -19,6 +21,36 @@ class OrderStatus(models.TextChoices):
     SHIPPED = "shipped", "Shipped"
     DELIVERED = "delivered", "Delivered"
     CANCELLED = "cancelled", "Cancelled"
+
+
+class VatSettings(TimeStamped):
+    """Whether Bigstore charges VAT (always row 1; use get_solo()). Prices already include it, so it never changes
+    what a buyer pays: it's worked out of the total. Off until staff enter the KRA PIN in /admin → Settings."""
+
+    enabled = models.BooleanField(default=False)
+    rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("16"), help_text="Percent")
+    pin = models.CharField(max_length=11, blank=True, help_text="The business's KRA PIN, printed on invoices")
+
+    class Meta:
+        verbose_name = verbose_name_plural = "VAT settings"
+
+    def __str__(self):
+        return f"VAT {self.rate}%" if self.enabled else "VAT off"
+
+    @classmethod
+    def get_solo(cls) -> "VatSettings":
+        return cls.objects.get_or_create(pk=1)[0]
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # there is only ever one row
+        super().save(*args, **kwargs)
+
+    def on_order(self, total: int) -> dict:
+        """The VAT fields of a new order: a copy, so changing the settings never changes old invoices."""
+        if not self.enabled:
+            return {}
+        amount = (total * self.rate / (100 + self.rate)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        return {"vat_rate": self.rate, "vat_amount": int(amount), "seller_pin": self.pin}
 
 
 class Order(TimeStamped):
@@ -54,6 +86,9 @@ class Order(TimeStamped):
     savings = models.PositiveIntegerField(default=0)
     delivery_fee = models.PositiveIntegerField(default=0)
     total = models.PositiveIntegerField()
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0, help_text="Percent; 0: no VAT")
+    vat_amount = models.PositiveIntegerField(default=0, help_text="Already in the total, not added to it")
+    seller_pin = models.CharField(max_length=11, blank=True, help_text="Bigstore's KRA PIN when it was ordered")
 
     status = models.CharField(
         max_length=20, choices=OrderStatus.choices, default=OrderStatus.AWAITING_PAYMENT, db_index=True
