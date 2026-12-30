@@ -254,6 +254,12 @@
       "namedRegex": "^/admin/payments(?:/)?$"
     },
     {
+      "page": "/admin/pickup-points",
+      "regex": "^/admin/pickup\\-points(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/pickup\\-points(?:/)?$"
+    },
+    {
       "page": "/admin/products",
       "regex": "^/admin/products(?:/)?$",
       "routeKeys": {},

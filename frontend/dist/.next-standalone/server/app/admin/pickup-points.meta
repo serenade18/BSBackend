@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/(panel)/layout,_N_T_/admin/(panel)/pickup-points/layout,_N_T_/admin/(panel)/pickup-points/page,_N_T_/admin/pickup-points,catalogue"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9068dbb338f91c3365a8489a996149a9c51252ed1cc79cb73855d40117239f3a/$/admin/pickup-points",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/(panel)/pickup-points/page"
+    },
+    "isFallback": false
+  }
+}
