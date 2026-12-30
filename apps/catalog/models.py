@@ -121,6 +121,9 @@ class Product(TimeStamped):
         "ProductVariant", blank=True, related_name="+", help_text='Hand-picked "You May Also Like"'
     )
     sort_order = models.PositiveIntegerField(default=0)
+    # Kept by apps/reviews (published reviews only)
+    rating = models.FloatField(null=True, editable=False, help_text="Average stars, to one decimal")
+    review_count = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
         ordering = ["sort_order", "id"]

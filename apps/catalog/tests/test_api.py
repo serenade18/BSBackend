@@ -64,6 +64,8 @@ def test_product_card_shape_matches_the_spec_example(api, phones):
         "comingSoon": False,
         "inStock": True,
         "deal": None,
+        "rating": None,
+        "reviewCount": 0,
     }
     assert image["src"].startswith("http://testserver/media/catalog/products/phone")
     assert (image["width"], image["height"], image["alt"]) == (47, 47, "Samsung Galaxy S25 Ultra")

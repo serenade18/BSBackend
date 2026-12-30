@@ -570,6 +570,16 @@ called once per idempotency key; merchant emails contain only their items.
   be bought for less than `from_price`, timed deals included. One message, then the alert is over. SMS only from 8 am to
   8 pm Nairobi time. Needs Celery Beat running.
 
+### 4.14 `reviews` (star ratings from people who bought the product)
+- **Review** (`product`, `order`, `email`, `name` "Jane W.", `bought`, `rating` 1–5, `text`, `status`, `reply`). One per buyer
+  (the order's email) and product; rating again replaces it. `Product.rating` and `review_count` count published ones only.
+- `GET|POST /api/orders/{number}/reviews/` (opened like the order: owner, `?email=` or `?k=`; 30 posts an hour per IP), once
+  the order is delivered. POST `{productId, rating, text}`. Stars alone are published at once; words wait for staff.
+- `GET /api/products/{slug}/reviews/?stars=&sort=newest|highest|lowest&page=`: 6 a page, shared by the product's sizes.
+- `GET /api/admin/reviews/?status=&q=`, `PATCH /api/admin/reviews/{id}/` `{status, reply}` (catalogue, administrators). Staff
+  can't change a buyer's stars or words.
+- **Beat, every hour** (`ask_due_task`, 9 am to 7 pm Nairobi): one email per order, 3 to 14 days after delivery.
+
 ---
 
 ## 5. Security checklist

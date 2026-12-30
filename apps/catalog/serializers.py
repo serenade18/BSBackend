@@ -59,12 +59,15 @@ class ProductSerializer(serializers.ModelSerializer):
     coming_soon = serializers.SerializerMethodField()
     in_stock = serializers.SerializerMethodField()
     deal = serializers.SerializerMethodField()
+    rating = serializers.FloatField(source="product.rating", allow_null=True)
+    review_count = serializers.IntegerField(source="product.review_count")
 
     class Meta:
         model = ProductVariant
         fields = [
             "id", "slug", "name", "brand", "price", "compare_at_price", "image", "category", "spec",
             "storage", "option", "group", "merchant", "coming_soon", "in_stock", "deal",
+            "rating", "review_count",
         ]  # fmt: skip
 
     def get_price(self, obj) -> int:

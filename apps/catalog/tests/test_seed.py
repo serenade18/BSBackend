@@ -31,7 +31,7 @@ def test_seeded_s25_ultra_matches_the_spec_example(seeded, api):
         "id": 1, "slug": "galaxy-s25-ultra-256", "name": "Samsung Galaxy S25 Ultra 256GB", "brand": "Samsung",
         "price": 120000, "compareAtPrice": 130000, "category": "smartphones", "spec": "256GB · 12GB RAM",
         "storage": "256GB", "option": None, "group": "new", "merchant": "Bigstore",
-        "comingSoon": False, "inStock": True, "deal": None,
+        "comingSoon": False, "inStock": True, "deal": None, "rating": None, "reviewCount": 0,
     }  # fmt: skip
     detail = api.get("/api/products/galaxy-s25-ultra-256/").json()
     assert detail["storageOptions"][1] == {
