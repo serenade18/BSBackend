@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .models import AdminSignIn, StaffInvite, StaffRole, User
-from .roles import SECTIONS
+from .roles import sections
 from .serializers import EmailField, NameField, PasswordField, PhoneField, UserSerializer, _messages
 
 CHOOSE_ROLE = "Choose a role."
@@ -19,7 +19,7 @@ class AdminUserSerializer(UserSerializer):
         read_only_fields = fields
 
     def get_sections(self, obj) -> list[str]:
-        return SECTIONS.get(obj.staff_role, ["dashboard"])
+        return sections(obj.staff_role) or ["dashboard"]
 
 
 class StaffMemberSerializer(serializers.ModelSerializer):
@@ -63,7 +63,7 @@ class StaffListSerializer(serializers.Serializer):
 
 
 def role_rows() -> list[dict]:
-    return [{"id": r.value, "label": r.label, "sections": SECTIONS[r.value]} for r in StaffRole]
+    return [{"id": r.value, "label": r.label, "sections": sections(r.value)} for r in StaffRole]
 
 
 def _role_field(**kwargs):

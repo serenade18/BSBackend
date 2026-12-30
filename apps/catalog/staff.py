@@ -3,6 +3,7 @@
 Every save clears the cached catalogue responses (catalog.signals). Messages are plain sentences staff can act on.
 """
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
@@ -90,17 +91,19 @@ def _check_brand_name(name: str, exclude: Brand | None = None) -> None:
 
 
 def brand_rows() -> list[dict]:
-    """Each brand with how many products (sizes) it has, how many are live, and the stores that sell it."""
+    """Each brand with how many products (sizes) it has, how many are live, and the stores that sell it
+    (none unless Bigstore runs as a marketplace)."""
     live = Q(product__status=Product.Status.ACTIVE, listed=True)
     counts = {
         r["product__brand"].lower(): r
         for r in ProductVariant.objects.values("product__brand").annotate(n=Count("id"), live=Count("id", filter=live))
     }
     stores: dict[str, set] = {}
-    for brand, store in Product.objects.values_list("brand", "merchant__name").distinct():
-        stores.setdefault(brand.lower(), set()).add(store or "Bigstore")  # no store: Bigstore sells it
-    for brand, store in Merchant.objects.values_list("brand", "name"):
-        stores.setdefault(brand.lower(), set()).add(store)
+    if settings.MARKETPLACE:
+        for brand, store in Product.objects.values_list("brand", "merchant__name").distinct():
+            stores.setdefault(brand.lower(), set()).add(store or "Bigstore")  # no store: Bigstore sells it
+        for brand, store in Merchant.objects.values_list("brand", "name"):
+            stores.setdefault(brand.lower(), set()).add(store)
     rows = []
     for brand in Brand.objects.all():
         c = counts.get(brand.name.lower(), {})
@@ -161,7 +164,7 @@ def delete_brand(brand: Brand) -> None:
             "Move them to another brand or delete them first."
         ]})  # fmt: skip
     stores = list(Merchant.objects.filter(brand__iexact=brand.name).values_list("name", flat=True))
-    if stores:
+    if stores and settings.MARKETPLACE:  # otherwise nobody could see, or change, the store in the way
         raise ValidationError({"detail": [f"{', '.join(stores)} sells {brand.name}. Change the store's brand first."]})
     files = _files_to_delete(brand.logo)
     brand.delete()

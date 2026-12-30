@@ -5,6 +5,7 @@ listed for it; some roles may also read (GET) an area they can't change. Paths t
 administrators only, so a new admin endpoint is closed until it's given an area here.
 """
 
+from django.conf import settings
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .models import StaffRole
@@ -66,6 +67,13 @@ SECTIONS: dict[str, list[str]] = {
     R.CATALOGUE: ["dashboard", "products", "merchants", "media"],
     R.MARKETING: ["dashboard", "marketing", "news", "media"],
 }  # fmt: skip
+
+MARKETPLACE_ONLY = {"merchants"}  # stores, commission and payouts: hidden while Bigstore is the only seller
+
+
+def sections(role: str) -> list[str]:
+    return [s for s in SECTIONS.get(role, []) if settings.MARKETPLACE or s not in MARKETPLACE_ONLY]
+
 
 NOT_FOR_ROLE = "Your role can't open this. Ask an administrator."
 

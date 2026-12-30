@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, F, Max, Min, OuterRef, Q, QuerySet, Subquery, Sum
@@ -17,6 +18,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product, ProductVariant
 from apps.core.phone import normalize_phone
+from apps.merchants.models import seller_name
 from apps.orders import services as orders
 from apps.orders.models import Order, OrderItem, OrderStatus
 
@@ -314,7 +316,10 @@ def admin_products(
     )
     q = (q or "").strip()
     if q:
-        qs = qs.filter(Q(name__icontains=q) | Q(product__brand__icontains=q) | Q(product__merchant__name__icontains=q))
+        match = Q(name__icontains=q) | Q(product__brand__icontains=q)
+        if settings.MARKETPLACE:
+            match |= Q(product__merchant__name__icontains=q)
+        qs = qs.filter(match)
     if category and category != "all":
         qs = qs.filter(product__category__slug=category)
     if stock in ("low", "out"):
@@ -334,15 +339,20 @@ PRODUCT_COLUMNS = (
 
 
 def product_rows(qs: QuerySet[ProductVariant]) -> Iterator[list]:
-    """The header, then a row per size, in the list's order."""
-    yield list(PRODUCT_COLUMNS)
+    """The header, then a row per size, in the list's order. No "Store" column unless there are several."""
+    store = PRODUCT_COLUMNS.index("Store")
+
+    def shown(row) -> list:
+        return [value for i, value in enumerate(row) if i != store or settings.MARKETPLACE]
+
+    yield shown(PRODUCT_COLUMNS)
     for v in qs.iterator(chunk_size=500):
         p = v.product
-        yield [_cell(value) for value in (
-            v.name, v.spec, p.brand, p.category.name, p.merchant.name if p.merchant_id else "Bigstore", v.sku, v.slug,
+        yield shown(_cell(value) for value in (
+            v.name, v.spec, p.brand, p.category.name, seller_name(p.merchant), v.sku, v.slug,
             v.price, "" if v.compare_at_price is None else v.compare_at_price, v.stock, p.get_status_display(),
             "Yes" if p.best_seller else "", v.units_sold,
-        )]  # fmt: skip
+        ))  # fmt: skip
 
 
 @dataclass
@@ -457,7 +467,8 @@ def catalog_summary() -> dict:
         b = brands.setdefault(
             row["product__brand"], {"name": row["product__brand"], "merchants": [], "products": 0, "live": 0}
         )
-        b["merchants"].append(row["product__merchant__name"])
+        if settings.MARKETPLACE:
+            b["merchants"].append(row["product__merchant__name"])
         b["products"] += row["n"]
         b["live"] += row["live"]
     return {"categories": list(categories.values()), "brands": sorted(brands.values(), key=lambda b: b["name"])}

@@ -26,6 +26,9 @@ STOREFRONT_INTERNAL_URL = env("STOREFRONT_INTERNAL_URL", default=STOREFRONT_URL)
 REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
 # content migration 0006 fills an empty database with the store (fixtures/); the tests turn it off
 SEED_STORE_ON_MIGRATE = env.bool("SEED_STORE_ON_MIGRATE", default=True)
+# Bigstore is a single seller: buyers and staff only ever see "Bigstore", and /admin has no Merchants, commission or
+# payouts. The stores on record stay as they are; true brings their names and those screens back.
+MARKETPLACE = env.bool("MARKETPLACE", default=False)
 
 # No Django admin: the back office is the Next.js /admin, backed by /api/admin/ endpoints.
 INSTALLED_APPS = [

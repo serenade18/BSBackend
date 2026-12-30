@@ -34,9 +34,9 @@ def rates() -> DeliveryRate:
     return cached
 
 
-def quote(method: str, county: str, merchant_count: int, subtotal: int, rate: DeliveryRate | None = None) -> Quote:
-    """Pickup: free. Delivery: free from `free_over` (when set), else the Nairobi or other-county fee
-    times the number of stores shipping (each ships separately). The ETA comes from the same zone."""
+def quote(method: str, county: str, subtotal: int, rate: DeliveryRate | None = None) -> Quote:
+    """Pickup: free. Delivery: free from `free_over` (when set), else the Nairobi or other-county fee,
+    once per order whatever is in it. The ETA comes from the same zone."""
     rate = rate or rates()
     if method == "pickup":
         return Quote(0, rate.pickup_eta)
@@ -46,17 +46,17 @@ def quote(method: str, county: str, merchant_count: int, subtotal: int, rate: De
     eta = rate.nairobi_eta if nairobi else rate.other_eta
     if rate.free_over > 0 and subtotal >= rate.free_over:
         return Quote(0, eta)
-    return Quote((rate.nairobi_fee if nairobi else rate.other_fee) * max(merchant_count, 1), eta)
+    return Quote(rate.nairobi_fee if nairobi else rate.other_fee, eta)
 
 
 def quote_items(method: str, county: str, items: Iterable[dict]) -> Quote:
-    """Quote for cart items [{product_id, qty}], with prices and stores taken from the catalogue
-    (never from the client). Items must be on sale: visible, from an approved store, not coming soon."""
+    """Quote for cart items [{product_id, qty}], with prices taken from the catalogue (never from the
+    client). Items must be on sale: visible and not coming soon."""
     items = list(items)
     if not items:
         raise ValidationError({"items": [EMPTY]})
     by_id = {v.id: v for v in catalog.visible_variants().filter(id__in=[i["product_id"] for i in items])}
-    subtotal, merchants = 0, set()
+    subtotal = 0
     for item in items:
         variant = by_id.get(item["product_id"])
         if variant is None:
@@ -64,5 +64,4 @@ def quote_items(method: str, county: str, items: Iterable[dict]) -> Quote:
         if catalog.is_coming_soon(variant):
             raise ValidationError({"items": [COMING_SOON.format(name=variant.name)]})
         subtotal += variant.price * item["qty"]
-        merchants.add(variant.product.merchant_id)
-    return quote(method, county, len(merchants), subtotal)
+    return quote(method, county, subtotal)

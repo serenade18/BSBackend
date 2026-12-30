@@ -50,7 +50,9 @@ def test_buyers_and_anonymous_are_refused(api, user, method, url):  # noqa: F811
 # ---- Brands ---------------------------------------------------------------------------------------------
 
 
-def test_brand_list_counts_and_stores(admin_api, catalogue):  # noqa: F811
+def test_brand_list_counts_and_stores(admin_api, catalogue, settings):  # noqa: F811
+    assert all(r["merchants"] == [] for r in admin_api.get(BRANDS).json())  # Bigstore is the only seller
+    settings.MARKETPLACE = True
     rows = {r["name"]: r for r in admin_api.get(BRANDS).json()}
     assert rows["Samsung"] == {
         "id": "samsung", "name": "Samsung", "logo": None, "products": 2, "live": 2,
@@ -59,7 +61,8 @@ def test_brand_list_counts_and_stores(admin_api, catalogue):  # noqa: F811
     assert (rows["Apple"]["products"], rows["Apple"]["merchants"]) == (0, [])
 
 
-def test_brand_list_with_products_sold_by_bigstore_and_by_a_store(admin_api, catalogue):  # noqa: F811
+def test_brand_list_with_products_sold_by_bigstore_and_by_a_store(admin_api, catalogue, settings):  # noqa: F811
+    settings.MARKETPLACE = True
     ProductFactory(brand="Samsung", category=catalogue["phones"], merchant=None)
     res = admin_api.get(BRANDS)
     assert res.status_code == 200
@@ -94,12 +97,15 @@ def test_brand_create_rename_logo_delete(admin_api, catalogue, django_capture_on
     }
 
 
-def test_brand_used_only_by_a_store_cant_be_deleted(admin_api):  # noqa: F811
+def test_brand_used_only_by_a_store_cant_be_deleted_in_a_marketplace(admin_api, settings):  # noqa: F811
+    settings.MARKETPLACE = True
     MerchantFactory(brand="Tecno")  # saving a store through services adds its brand; a factory doesn't
     ensure_brand("Tecno")
     assert admin_api.delete(f"{BRANDS}tecno/").json() == {
         "detail": ["Tecno Official Store sells Tecno. Change the store's brand first."]
     }
+    settings.MARKETPLACE = False  # the store isn't shown anywhere, so it mustn't be in the way
+    assert admin_api.delete(f"{BRANDS}tecno/").status_code == 204
 
 
 def test_new_store_adds_its_brand(admin_api):  # noqa: F811

@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.catalog.models import Product, ProductVariant
 from apps.core import images
 from apps.core.phone import mask
+from apps.merchants.models import seller_name
 from apps.orders.serializers import OrderSerializer
 
 from . import services
@@ -86,7 +87,7 @@ class AdminProductSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_merchant(self, obj) -> str:
-        return obj.product.merchant.name if obj.product.merchant_id else "Bigstore"
+        return seller_name(obj.product.merchant)
 
     def get_units_sold(self, obj) -> int:
         return getattr(obj, "units_sold", 0)  # annotated by services.admin_products

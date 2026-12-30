@@ -9,7 +9,7 @@ CACHE_KEY = "delivery:rates"
 class DeliveryRate(TimeStamped):
     """The one set of delivery rates (always row 1; use DeliveryRate.get_solo()).
 
-    Fees are per merchant shipment: each store ships its own items. The defaults are PLACEHOLDERS;
+    Fees are per order, whatever is in it. The defaults are PLACEHOLDERS;
     Bigstore staff set the real values in /admin → Settings.
     """
 

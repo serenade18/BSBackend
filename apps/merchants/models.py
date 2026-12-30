@@ -29,6 +29,11 @@ class MerchantQuerySet(models.QuerySet):
         return self.filter(status=Merchant.Status.APPROVED)
 
 
+def seller_name(merchant: "Merchant | None") -> str:
+    """Who an item is sold by. Always Bigstore, unless it runs as a marketplace (settings.MARKETPLACE)."""
+    return merchant.name if settings.MARKETPLACE and merchant else "Bigstore"
+
+
 class Merchant(TimeStamped):
     """An approved official brand store selling on Bigstore, e.g. "Samsung Official Store".
 

@@ -24,7 +24,7 @@ def test_guest_order_matches_the_spec_shape(api, shop):
     assert body == {
         "status": "awaiting_payment",
         "items": [{"productId": tv.id, "name": 'TCL 75C645 75" 4K QLED', "variant": "", "qty": 1, "price": 196800,
-                   "merchant": "TCL Official Store"}],
+                   "merchant": "Bigstore"}],
         "subtotal": 196800, "savings": 0, "deliveryFee": 300, "total": 197100, "vatRate": 0, "vatAmount": 0, "sellerPin": "",
         "contact": {"name": "Jane Wanjiku", "phone": "254712345678", "email": "jane@example.com"},
         "delivery": {"method": "delivery", "county": "Nairobi", "town": "Kilimani",
@@ -48,8 +48,8 @@ def test_prices_totals_savings_and_fee_come_from_the_server(api, shop):
     res = api.post(ORDERS, body, format="json").json()
     assert res["subtotal"] == 2 * 120000 + 196800
     assert res["savings"] == 2 * 10000
-    assert res["deliveryFee"] == 2 * 600  # two stores, outside Nairobi
-    assert res["total"] == res["subtotal"] + 1200
+    assert res["deliveryFee"] == 600  # one fee, whatever is in it (outside Nairobi)
+    assert res["total"] == res["subtotal"] + 600
     assert res["items"][0] == {**res["items"][0], "name": "Samsung Galaxy S25 Ultra", "variant": "256GB · Titanium Black",
                                "price": 120000}  # fmt: skip
 

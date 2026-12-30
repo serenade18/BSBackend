@@ -5,7 +5,7 @@ Same behaviour as the frontend's mock src/lib/catalog.ts (getProduct, getRelated
 
 from django.db.models import Case, IntegerField, Q, QuerySet, Value, When
 
-from apps.merchants.models import Merchant
+from apps.merchants.models import Merchant, seller_name
 
 from .models import Product, ProductVariant
 
@@ -110,8 +110,7 @@ def in_the_box(variant: ProductVariant) -> list[str]:
 
 
 def seller(variant: ProductVariant) -> str:
-    """The store that sells it, or Bigstore itself"""
-    return variant.product.merchant.name if variant.product.merchant_id else "Bigstore"
+    return seller_name(variant.product.merchant)
 
 
 def watermark(variant: ProductVariant) -> str:

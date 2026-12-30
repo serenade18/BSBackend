@@ -60,7 +60,7 @@ def test_product_card_shape_matches_the_spec_example(api, phones):
         "storage": "256GB",
         "option": None,
         "group": "new",
-        "merchant": "Samsung Official Store",
+        "merchant": "Bigstore",
         "comingSoon": False,
         "inStock": True,
     }

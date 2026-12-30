@@ -1,8 +1,8 @@
 {% load humanize %}{% autoescape off %}Thank you, {{ order.name }}
 
-We've received your payment for order {{ order.number }}. The store is getting it ready, and we'll text you when it's on its way.
+We've received your payment for order {{ order.number }}. We're getting it ready, and we'll text you when it's on its way.
 
-{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }} ({{ item.seller }})
+{% for item in items %}- {{ item.name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} x {{ item.qty }}: KES {{ item.line_total|intcomma }}
 {% endfor %}
 Subtotal: KES {{ order.subtotal|intcomma }}{% if order.savings %}
 You saved: KES {{ order.savings|intcomma }}{% endif %}
@@ -11,7 +11,7 @@ Total paid: KES {{ order.total|intcomma }}{% if order.vat_amount %}
 Includes VAT ({{ order.vat_rate|floatformat:"-2" }}%): KES {{ order.vat_amount|intcomma }}{% endif %}
 {{ paid_with }}
 
-{% if pickup %}Pickup: collect from the store with your order number and ID. Ready in {{ order.delivery_eta }}.{% else %}Delivery to: {{ order.name }}, {{ order.phone }}
+{% if pickup %}Pickup: collect from our store with your order number and ID. Ready in {{ order.delivery_eta }}.{% else %}Delivery to: {{ order.name }}, {{ order.phone }}
 {{ order.address }}, {{ order.town }}, {{ order.county }}
 Arrives in {{ order.delivery_eta }}.{% endif %}
 

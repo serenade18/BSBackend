@@ -20,7 +20,7 @@ def test_list_shape_and_filters(admin_api, shop):
     assert set(row) == {"id", "slug", "name", "brand", "category", "categoryName", "merchant", "spec", "price",
                         "compareAtPrice", "stock", "status", "productId", "bestSeller", "unitsSold", "image"}  # fmt: skip
     assert (row["price"], row["compareAtPrice"], row["stock"], row["status"], row["merchant"]) == (
-        120000, 130000, 10, "active", "Samsung Official Store"
+        120000, 130000, 10, "active", "Bigstore"
     )  # fmt: skip
 
     slugs = lambda **params: {r["slug"] for r in admin_api.get(LIST, params).json()["results"]}  # noqa: E731
@@ -28,7 +28,7 @@ def test_list_shape_and_filters(admin_api, shop):
     assert slugs(stock="out") == {"galaxy-tab-s10-ultra"}  # coming-soon Fold8 (stock 0) isn't "out of stock"
     assert slugs(status="coming_soon") == {"galaxy-z-fold8"}
     assert slugs(q="tcl") == {"tcl-75c645"}
-    assert slugs(q="samsung official") == {"galaxy-s25-ultra-256", "galaxy-tab-s10-ultra", "galaxy-z-fold8"}
+    assert slugs(q="samsung") == {"galaxy-s25-ultra-256", "galaxy-tab-s10-ultra", "galaxy-z-fold8"}
     category = shop["tv"].product.category.slug
     assert "tcl-75c645" in slugs(category=category)
 
@@ -153,3 +153,15 @@ def test_export_has_every_page(admin_api, shop):
     for i in range(20):
         ProductVariant.objects.create(product=product, slug=f"x-{i}", sku=f"X-{i}", name=f"X {i}", spec="x", price=1)
     assert admin_api.get(f"{LIST}export/").content.decode().strip().count("\n") == 24
+
+
+def test_stores_are_hidden_unless_it_is_a_marketplace(admin_api, shop, settings):
+    def header():
+        return admin_api.get(f"{LIST}export/").content.decode("utf-8-sig").splitlines()[0].split(",")
+
+    find = lambda q: admin_api.get(LIST, {"q": q}).json()["count"]  # noqa: E731
+    assert "Store" not in header() and find("official store") == 0
+    settings.MARKETPLACE = True
+    assert "Store" in header() and find("official store") == 4
+    row = admin_api.get(LIST, {"q": "tcl"}).json()["results"][0]
+    assert row["merchant"] == "TCL Official Store"

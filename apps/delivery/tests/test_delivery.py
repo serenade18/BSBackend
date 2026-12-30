@@ -14,7 +14,7 @@ QUOTE = "/api/delivery/quote/"
 
 @pytest.fixture
 def cart():
-    """A Samsung phone, a second Samsung item (same store) and a TCL TV (another store)."""
+    """A Samsung phone, a second Samsung item (same store) and a TCL TV (another store on record)."""
     samsung = MerchantFactory(brand="Samsung")
     phone = VariantFactory(product=ProductFactory(merchant=samsung), slug="phone", price=120000)
     buds = VariantFactory(product=ProductFactory(name="Galaxy Buds", merchant=samsung), slug="buds", price=15000)
@@ -38,48 +38,43 @@ def test_defaults_are_the_frontend_placeholders():
 
 
 def test_pickup_is_free_with_the_pickup_eta():
-    assert services.quote("pickup", "", 3, 500000) == services.Quote(0, "Ready in 1 business day")
+    assert services.quote("pickup", "", 500000) == services.Quote(0, "Ready in 1 business day")
 
 
 def test_nairobi_and_other_counties():
-    assert services.quote("delivery", "Nairobi", 1, 1000) == services.Quote(300, "1–2 business days")
-    assert services.quote("delivery", "Mombasa", 1, 1000) == services.Quote(600, "2–4 business days")
-
-
-def test_each_store_ships_separately():
-    assert services.quote("delivery", "Nairobi", 2, 1000).fee == 600
-    assert services.quote("delivery", "Kisumu", 3, 1000).fee == 1800
+    assert services.quote("delivery", "Nairobi", 1000) == services.Quote(300, "1–2 business days")
+    assert services.quote("delivery", "Mombasa", 1000) == services.Quote(600, "2–4 business days")
 
 
 def test_free_over_threshold():
     rate = DeliveryRate.get_solo()
     rate.free_over = 100000
     rate.save()
-    assert services.quote("delivery", "Nairobi", 2, 99999).fee == 600
-    assert services.quote("delivery", "Nairobi", 2, 100000) == services.Quote(0, "1–2 business days")
-    assert services.quote("delivery", "Turkana", 1, 150000) == services.Quote(0, "2–4 business days")
+    assert services.quote("delivery", "Nairobi", 99999).fee == 300
+    assert services.quote("delivery", "Nairobi", 100000) == services.Quote(0, "1–2 business days")
+    assert services.quote("delivery", "Turkana", 150000) == services.Quote(0, "2–4 business days")
 
 
 def test_free_over_0_means_never_free():
-    assert services.quote("delivery", "Nairobi", 1, 10_000_000).fee == 300
+    assert services.quote("delivery", "Nairobi", 10_000_000).fee == 300
 
 
 def test_missing_county_for_delivery():
     with pytest.raises(ValidationError) as exc:
-        services.quote("delivery", "", 1, 1000)
+        services.quote("delivery", "", 1000)
     assert exc.value.message_dict == {"county": ["Choose your county."]}
 
 
 # ---- POST /api/delivery/quote/ ------------------------------------------------------------
 
 
-def test_quote_counts_stores_from_the_catalogue(api, cart):
+def test_quote_is_one_fee_per_order(api, cart):
     res = api.post(QUOTE, body(items=[(cart["phone"], 1), (cart["buds"], 2)]), format="json")
     assert res.status_code == 200
-    assert res.json() == {"fee": 300, "eta": "1–2 business days"}  # one store
+    assert res.json() == {"fee": 300, "eta": "1–2 business days"}
 
     res = api.post(QUOTE, body(county="Nakuru", items=[(cart["phone"], 1), (cart["tv"], 1)]), format="json")
-    assert res.json() == {"fee": 1200, "eta": "2–4 business days"}  # two stores
+    assert res.json() == {"fee": 600, "eta": "2–4 business days"}  # two brands, still one delivery
 
 
 def test_quote_uses_server_prices_for_the_free_threshold(api, cart):
@@ -173,7 +168,7 @@ def test_staff_update_rates_and_the_public_cache_clears(api, admin_api):
     assert res.status_code == 200
     assert res.json() == rates_body()
     assert api.get("/api/settings/delivery/").json() == rates_body()
-    assert services.quote("delivery", "Nairobi", 1, 1000).fee == 350
+    assert services.quote("delivery", "Nairobi", 1000).fee == 350
     assert DeliveryRate.objects.count() == 1
 
 

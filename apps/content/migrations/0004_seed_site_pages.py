@@ -5,7 +5,7 @@ from django.db import migrations
 PAGES = [
     ("about", "About Bigstore", "links",
      "## Who we are\nWrite a few sentences about Bigstore and why it was started.\n\n"
-     "## Official stores only\nExplain that every product is sold by an approved official brand store.\n\n"
+     "## What we sell\nSay what Bigstore sells and where the products come from.\n\n"
      "## Contact us\nSay how to reach the team."),
     ("returns", "Returns & Refunds", "links",
      "## Returns window\nHow many days buyers have to return an item, and which items can't be returned.\n\n"
@@ -20,7 +20,7 @@ def seed(apps, schema_editor):
     SitePage = apps.get_model("content", "SitePage")
     SiteSettings = apps.get_model("content", "SiteSettings")
     SiteSettings.objects.get_or_create(
-        pk=1, defaults={"tagline": "Everything under one roof, from approved merchants across Kenya.", "phone": "0795 703 703"}
+        pk=1, defaults={"tagline": "Everything under one roof, delivered across Kenya.", "phone": "0795 703 703"}
     )
     for position, (slug, title, footer, body) in enumerate(PAGES):
         SitePage.objects.get_or_create(

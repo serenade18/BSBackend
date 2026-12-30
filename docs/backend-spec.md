@@ -41,6 +41,11 @@ tests and local development, so nothing calls SasaPay, Paystack, Resend or Onfon
   sign in to the store and a buyer account can't open `/admin`. Each kind has its own cookies
   (`access`/`refresh` for the store, `admin_access`/`admin_refresh` for `/admin`) and every token carries a
   `kind` claim, so one session never works for the other.
+- **Bigstore is a single seller** (added after the spec). With `MARKETPLACE=false` (the default) buyers and staff only
+  see "Bigstore": `merchant` is always "Bigstore", `/admin` has no Merchants, commission or payouts, exports have no
+  Store column, and stores never block deleting a brand. The stores and what's recorded on orders stay as they are, and
+  their contacts still get order alerts; `MARKETPLACE=true` brings the names and screens back. Delivery is one fee per
+  order in both cases. Anything below about stores being shown describes the marketplace mode.
 - **Merchants are managed from `/admin`** through `/api/admin/merchants/` (list, add, edit, logo, pause/approve).
 - **SasaPay details are unverified.** Their developer docs couldn't be read (HTTP 403) when the payments app was
   built; endpoints, field names and result codes in `apps/payments/providers/sasapay.py` come from their public

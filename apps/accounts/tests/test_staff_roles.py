@@ -61,6 +61,13 @@ def test_me_says_the_role_and_sections():
     assert me["sections"] == ["dashboard", "marketing", "news", "media"]
 
 
+def test_merchants_section_only_in_a_marketplace(settings):
+    client, _ = client_for("catalogue")
+    assert client.get("/api/admin/auth/me/").json()["sections"] == ["dashboard", "products", "media"]
+    settings.MARKETPLACE = True
+    assert "merchants" in client.get("/api/admin/auth/me/").json()["sections"]
+
+
 def test_signup_code_makes_an_administrator(settings):
     settings.ADMIN_SIGNUP_CODE = "let-me-in"
     body = {"firstName": "Amina", "lastName": "Otieno", "email": "amina@bigstore.co.ke", "phone": "0711 000 222",

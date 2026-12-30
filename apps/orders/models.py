@@ -10,7 +10,7 @@ from apps.catalog.models import ProductVariant
 from apps.core.fields import PhoneNumberField
 from apps.core.kenya import COUNTY_CHOICES
 from apps.core.models import TimeStamped
-from apps.merchants.models import Merchant
+from apps.merchants.models import Merchant, seller_name
 
 
 class OrderStatus(models.TextChoices):
@@ -150,8 +150,7 @@ class OrderItem(TimeStamped):
 
     @property
     def seller(self) -> str:
-        """The store's name, or Bigstore for items it sells itself."""
-        return self.merchant.name if self.merchant_id else "Bigstore"
+        return seller_name(self.merchant)
 
 
 class OrderEvent(models.Model):

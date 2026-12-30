@@ -55,7 +55,7 @@ OUT_OF_STOCK = "{name} is out of stock. Remove it from your cart."
 ONLY_LEFT = "{name} has only {n} left."
 EMPTY = "Add something to your cart first."
 BAD_CHOICE = "Choose the storage and colour for {name} again."
-CANT_CANCEL = "This order can no longer be cancelled. Contact the merchant for help."
+CANT_CANCEL = "This order can no longer be cancelled. Contact Bigstore for help."
 
 
 class TransitionError(ValueError):
@@ -232,14 +232,12 @@ def create_order(data: NewOrder, user=None, request=None) -> Order:
 
         # Server prices only: whatever the browser sent is ignored
         subtotal = savings = 0
-        merchants = set()
         for line in lines:
             v = visible[line["product_id"]]
             subtotal += v.price * line["qty"]
             if v.compare_at_price and v.compare_at_price > v.price:
                 savings += (v.compare_at_price - v.price) * line["qty"]
-            merchants.add(v.product.merchant_id)
-        quote = delivery.quote(data.delivery_method, data.county, len(merchants), subtotal)
+        quote = delivery.quote(data.delivery_method, data.county, subtotal)
         pickup = data.delivery_method == Order.DeliveryMethod.PICKUP
 
         order = _save_with_number(

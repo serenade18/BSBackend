@@ -10,7 +10,7 @@
       "title": "iPhone 17 Pro Max",
       "href": "/product/iphone-17-pro-max",
       "image": "content-images/hero/iphone-17-pro-max.jpg",
-      "imageAlt": "iPhone 17 Pro Max from Ksh206,000. 12GB RAM with 256GB, 512GB or 1TB. Sold by the Apple Official Store. Shop iPhone."
+      "imageAlt": "iPhone 17 Pro Max from Ksh206,000. 12GB RAM with 256GB, 512GB or 1TB. Shop iPhone."
     },
     {
       "title": "Galaxy Tab S10 Ultra",
@@ -103,13 +103,13 @@
       "variant": "orange",
       "href": "/product/tcl-55c645",
       "banner": "content-images/promos/big-screen.png",
-      "bannerAlt": "BIG SCREEN. TCL 55C645 55\" 4K QLED Google TV, Ksh62,700. 4K HDR Pro, Motion Clarity and Game Master. From the TCL Official Store. Shop.",
+      "bannerAlt": "BIG SCREEN. TCL 55C645 55\" 4K QLED Google TV, Ksh62,700. 4K HDR Pro, Motion Clarity and Game Master. Shop.",
       "kicker": "4K QLED · Google TV",
       "bigText": [
         "BIG",
         "SCREEN"
       ],
-      "footnote": "From the TCL Official Store",
+      "footnote": "Sold by Bigstore",
       "title": "TCL 55C645 55\"",
       "heading": "Ksh62,700",
       "body": "4K HDR Pro, Motion Clarity and Game Master, with Google TV built in.",
@@ -148,7 +148,7 @@
       "variant": "orange",
       "href": "#",
       "banner": "content-images/promos/big-save.png",
-      "bannerAlt": "BIG SAVE. Up to 20% off selected items. Samsung Galaxy Buds2 Pro Holiday Sale: save on earbuds, headphones and speakers from approved merchants. Shop.",
+      "bannerAlt": "BIG SAVE. Up to 20% off selected items. Samsung Galaxy Buds2 Pro Holiday Sale: save on earbuds, headphones and speakers. Shop.",
       "kicker": "Up to 20% off",
       "bigText": [
         "BIG",
@@ -157,7 +157,7 @@
       "footnote": "Selected items only",
       "title": "Samsung Galaxy Buds2 Pro",
       "heading": "Holiday Sale",
-      "body": "Save on earbuds, headphones and speakers from approved merchants.",
+      "body": "Save on earbuds, headphones and speakers.",
       "ctaLabel": "Shop",
       "product": "content-images/products/galaxy-buds2-pro.png",
       "productAlt": "Samsung Galaxy Buds2 Pro",
