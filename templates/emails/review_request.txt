@@ -6,7 +6,7 @@ You've had your order {{ order.number }} for a few days. How is it?
 
 Give it from 1 to 5 stars here: {{ link }}
 
-It takes a minute and helps other shoppers choose. Your name is shown as {{ shown_as }}.
+It takes a minute and helps other shoppers choose. Only your short name is shown ({{ shown_as }}).
 If something is wrong with your order, email {{ support_email }} and we'll help.
 
 This is the only email you'll get asking about this order.
