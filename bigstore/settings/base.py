@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.notifications",
     "apps.alerts",
+    "apps.reviews",
     "apps.adminapi",
     "apps.content",
     "apps.media",
@@ -160,6 +161,7 @@ REST_FRAMEWORK = {
         "place_order": env("THROTTLE_PLACE_ORDER", default="20/hour"),
         "coupon_check": env("THROTTLE_COUPON_CHECK", default="40/min"),
         "product_alert": env("THROTTLE_PRODUCT_ALERT", default="20/hour"),
+        "review": env("THROTTLE_REVIEW", default="30/hour"),
         "order_lookup": env("THROTTLE_ORDER_LOOKUP", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
@@ -255,6 +257,7 @@ CELERY_BEAT_SCHEDULE = {
     "payments-sasapay-sweep": {"task": "apps.payments.tasks.sweep_sasapay_task", "schedule": 60.0},
     "payments-paystack-sweep": {"task": "apps.payments.tasks.sweep_paystack_task", "schedule": 300.0},
     "product-alerts": {"task": "apps.alerts.tasks.send_due_task", "schedule": 300.0},
+    "review-requests": {"task": "apps.reviews.tasks.ask_due_task", "schedule": 3600.0},
 }
 
 # ---- Payments --------------------------------------------------------------------------------

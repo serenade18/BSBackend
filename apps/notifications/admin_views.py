@@ -29,6 +29,7 @@ TEMPLATES = {
     "alert_stock": "Available now",
     "alert_price": "Price drop",
     "product_alert": "Product alert",
+    "review_request": "Request for a rating",
     "password_reset": "Password reset",
     "staff_invite": "Staff invitation",
 }
