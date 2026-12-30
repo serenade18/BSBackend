@@ -218,7 +218,8 @@ class NewsPost(ImageModel):
 # Store routes a page's web address (/{slug}) must not hide
 RESERVED_PAGE_SLUGS = {
     "account", "admin", "api", "cart", "category", "checkout", "forgot-password", "login", "product", "register",
-    "reset-password", "search", "shop", "images", "media", "static", "_next", "news",
+    "reset-password", "search", "shop", "track-order", "deals", "images", "media", "static",
+    "_next", "news",
 }  # fmt: skip
 
 
