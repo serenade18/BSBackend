@@ -61,6 +61,7 @@ class Order(TimeStamped):
     class PaymentMethod(models.TextChoices):
         MPESA = "mpesa", "M-Pesa"
         CARD = "card", "Card"
+        COD = "cod", "Pay on delivery"
 
     number = models.CharField(max_length=20, unique=True, help_text="BS-YYMMDD-NNNN")
     user = models.ForeignKey(
@@ -80,6 +81,14 @@ class Order(TimeStamped):
     address = models.CharField(max_length=200, blank=True)
     notes = models.CharField(max_length=300, blank=True)
     delivery_eta = models.CharField(max_length=60)
+    # Pickup: the point, and a copy of it as it was when ordered
+    pickup_point = models.ForeignKey(
+        "delivery.PickupPoint", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders_here"
+    )
+    pickup_name = models.CharField(max_length=80, blank=True)
+    pickup_address = models.CharField(max_length=300, blank=True)
+    pickup_phone = models.CharField(max_length=30, blank=True)
+    pickup_hours = models.CharField(max_length=120, blank=True)
 
     # Money: whole Kenyan shillings, all computed on the server
     subtotal = models.PositiveIntegerField()
@@ -115,6 +124,15 @@ class Order(TimeStamped):
     @property
     def is_pickup(self) -> bool:
         return self.delivery_method == self.DeliveryMethod.PICKUP
+
+    @property
+    def is_cod(self) -> bool:
+        return self.payment_method == self.PaymentMethod.COD
+
+    @property
+    def to_collect(self) -> int:
+        """What the buyer still pays when they get the order (0: paid already, or paid online)."""
+        return self.total if self.is_cod and self.paid_at is None and self.status != OrderStatus.CANCELLED else 0
 
 
 class OrderItem(TimeStamped):

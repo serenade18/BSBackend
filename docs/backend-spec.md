@@ -547,6 +547,19 @@ called once per idempotency key; merchant emails contain only their items.
   Every order holds one of the coupon's uses, except cancelled ones and failed payments. VAT is worked out after the discount.
 - `/api/admin/coupons/` and `/api/admin/deals/` (GET, POST; PATCH and DELETE on `{id}/`): administrators and marketing.
 
+### 4.12 Pickup points and pay on delivery (`delivery`, `orders`, `payments`)
+- **PickupPoint** (`name`, `operator`, `code`, `county`, `town`, `address`, `phone`, `hours`, `fee`, `eta`,
+  `pay_on_collection`, `active`): a Bigstore shop, a Posta branch or any other partner's counter. Nothing depends on who
+  runs it. `GET /api/pickup-points/` (active ones); `/api/admin/pickup-points/` (administrators), and
+  `POST …/import/` `{points: [...]}` for a pasted list: adds or updates by operator + county + town + name, all or nothing.
+- **PayOnDelivery** (one row: `enabled` false, `home_delivery` false, `max_total` 0 = no limit):
+  `GET /api/settings/pay-on-delivery/`, `GET/PUT /api/admin/settings/pay-on-delivery/`.
+- Checkout: `delivery.pickupPoint` is required once any point is active (before that, pickup is from "our store", free).
+  `payment.method: "cod"`. Refusals come back on `pickupPoint` and `payment`. The point's details are copied to the order.
+- A `cod` order starts at `placed` with `paid_at` empty and `toCollect` = total, so it isn't revenue yet. `delivered` needs
+  `{status: "delivered", paidWith: cash|mpesa|card|postapay, receipt}` (no receipt for cash): that writes a `collected`
+  Payment and sets `paid_at`. Not built yet: collection OTPs, a partner portal, settlement with the partner.
+
 ---
 
 ## 5. Security checklist

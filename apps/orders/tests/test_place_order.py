@@ -25,7 +25,7 @@ def test_guest_order_matches_the_spec_shape(api, shop):
         "status": "awaiting_payment",
         "items": [{"productId": tv.id, "name": 'TCL 75C645 75" 4K QLED', "variant": "", "qty": 1, "price": 196800,
                    "merchant": "Bigstore"}],
-        "subtotal": 196800, "savings": 0, "deliveryFee": 300, "discount": 0, "couponCode": "", "total": 197100, "vatRate": 0, "vatAmount": 0, "sellerPin": "",
+        "subtotal": 196800, "savings": 0, "deliveryFee": 300, "discount": 0, "couponCode": "", "total": 197100, "toCollect": 0, "vatRate": 0, "vatAmount": 0, "sellerPin": "",
         "contact": {"name": "Jane Wanjiku", "phone": "254712345678", "email": "jane@example.com"},
         "delivery": {"method": "delivery", "county": "Nairobi", "town": "Kilimani",
                      "address": "Argwings Kodhek Rd, Apt 5B", "notes": "", "eta": "1–2 business days"},
@@ -57,7 +57,7 @@ def test_prices_totals_savings_and_fee_come_from_the_server(api, shop):
 def test_pickup_is_free_and_stores_no_address(api, shop):
     res = api.post(ORDERS, checkout((shop["tv"], 1, ""), method="pickup", county=""), format="json").json()
     assert res["deliveryFee"] == 0
-    assert res["delivery"] == {"method": "pickup", "eta": "Ready in 1 business day"}
+    assert res["delivery"] == {"method": "pickup", "eta": "Ready in 1 business day", "point": None}
     assert Order.objects.get().address == ""
 
 

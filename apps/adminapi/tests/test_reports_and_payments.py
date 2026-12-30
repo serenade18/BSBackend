@@ -45,6 +45,7 @@ def test_payments_list_and_totals(admin_api, book):
     assert res["totals"] == {
         "sasapay": {"amount": 197100, "count": 1},
         "paystack": {"amount": 240300, "count": 1},
+        "collected": {"amount": 0, "count": 0},
         "refundsDue": {"amount": 120300, "count": 1},
     }  # fmt: skip  (C was paid, then cancelled)
     row = next(r for r in res["results"] if r["reference"] == "R-1")

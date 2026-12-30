@@ -1,1 +1,1 @@
-Receipt for your Bigstore order {{ order.number }}
+{% if order.to_collect %}Your{% else %}Receipt for your{% endif %} Bigstore order {{ order.number }}

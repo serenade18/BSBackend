@@ -17,7 +17,7 @@ TOWN = "Enter your town or area."
 STREET = "Enter the street, building and house or office number."
 MPESA_PHONE = "Enter the M-Pesa number to send the payment prompt to."
 CHOOSE_DELIVERY = "Choose delivery or pickup."
-CHOOSE_PAYMENT = "Choose M-Pesa or card."
+CHOOSE_PAYMENT = "Choose how to pay."
 MAX_QTY = 5
 
 
@@ -55,6 +55,7 @@ class DeliveryInputSerializer(serializers.Serializer):
     town = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
     address = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
     notes = serializers.CharField(max_length=300, required=False, allow_blank=True, allow_null=True, default="")
+    pickup_point = serializers.IntegerField(required=False, allow_null=True, default=None)
 
     def validate(self, attrs):
         attrs["notes"] = (attrs.get("notes") or "").strip()
@@ -170,11 +171,12 @@ class OrderSerializer(serializers.ModelSerializer):
     payment = serializers.SerializerMethodField()
     timeline = serializers.SerializerMethodField()
     vat_rate = serializers.FloatField(read_only=True)
+    to_collect = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Order
         fields = ["number", "placed_at", "status", "items", "subtotal", "savings", "delivery_fee",
-                  "discount", "coupon_code", "total", "vat_rate", "vat_amount", "seller_pin",
+                  "discount", "coupon_code", "total", "to_collect", "vat_rate", "vat_amount", "seller_pin",
                   "contact", "delivery", "payment", "timeline"]  # fmt: skip
 
     def get_items(self, obj) -> list[dict]:
@@ -196,7 +198,9 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_delivery(self, obj) -> dict:
         if obj.is_pickup:
-            return {"method": "pickup", "eta": obj.delivery_eta}
+            point = {"name": obj.pickup_name, "address": obj.pickup_address, "phone": obj.pickup_phone,
+                     "hours": obj.pickup_hours} if obj.pickup_name else None  # fmt: skip
+            return {"method": "pickup", "eta": obj.delivery_eta, "point": point}
         return {"method": "delivery", "county": obj.county, "town": obj.town, "address": obj.address,
                 "notes": obj.notes, "eta": obj.delivery_eta}  # fmt: skip
 
@@ -206,7 +210,7 @@ class OrderSerializer(serializers.ModelSerializer):
         if attempt is None:
             return {
                 "method": obj.payment_method,
-                "provider": PROVIDERS[obj.payment_method],
+                "provider": PROVIDERS.get(obj.payment_method),
                 "status": payment_status(obj),
                 "phone": obj.payment_phone or None,
                 "receipt": None,

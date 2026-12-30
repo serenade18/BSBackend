@@ -1,9 +1,9 @@
 {% extends "emails/base.html" %}{% load humanize %}
-{% block title %}Receipt for order {{ order.number }}{% endblock %}
-{% block preheader %}We've received KES {{ order.total|intcomma }} for order {{ order.number }}.{% endblock %}
+{% block title %}{% if order.to_collect %}Your{% else %}Receipt for{% endif %} order {{ order.number }}{% endblock %}
+{% block preheader %}{% if order.to_collect %}You'll pay KES {{ order.total|intcomma }} when you get order {{ order.number }}.{% else %}We've received KES {{ order.total|intcomma }} for order {{ order.number }}.{% endif %}{% endblock %}
 {% block content %}
 <h1 style="margin:0 0 8px;font-size:24px;">Thank you, {{ order.name }}</h1>
-<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">We've received your payment for order <strong style="color:#172238;">{{ order.number }}</strong>. We're getting it ready, and we'll text you when it's on its way.</p>
+<p style="margin:0;font-size:15px;line-height:22px;color:#475467;">{% if order.to_collect %}We've got your order <strong style="color:#172238;">{{ order.number }}</strong>. You'll pay when you get it.{% else %}We've received your payment for order <strong style="color:#172238;">{{ order.number }}</strong>.{% endif %} We're getting it ready, and we'll text you when it's {% if pickup %}ready to collect{% else %}on its way{% endif %}.</p>
 {% include "emails/_button.html" with href=link label="View your order" %}
 {% include "emails/_items.html" %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin-top:12px;">
@@ -11,7 +11,7 @@
   {% if order.savings %}<tr><td style="padding:3px 0;color:#475467;">You saved</td><td align="right" style="color:#067647;">KES {{ order.savings|intcomma }}</td></tr>{% endif %}
   {% if order.discount %}<tr><td style="padding:3px 0;color:#475467;">Code {{ order.coupon_code }}</td><td align="right" style="color:#067647;">&minus;KES {{ order.discount|intcomma }}</td></tr>{% endif %}
   <tr><td style="padding:3px 0;color:#475467;">{% if pickup %}Pickup{% else %}Delivery{% endif %}</td><td align="right">{% if order.delivery_fee %}KES {{ order.delivery_fee|intcomma }}{% else %}Free{% endif %}</td></tr>
-  <tr><td style="padding:8px 0 0;font-size:16px;font-weight:bold;">Total paid</td><td align="right" style="padding:8px 0 0;font-size:16px;font-weight:bold;">KES {{ order.total|intcomma }}</td></tr>
+  <tr><td style="padding:8px 0 0;font-size:16px;font-weight:bold;">{% if order.to_collect %}To pay on delivery{% else %}Total paid{% endif %}</td><td align="right" style="padding:8px 0 0;font-size:16px;font-weight:bold;">KES {{ order.total|intcomma }}</td></tr>
   {% if order.vat_amount %}<tr><td style="padding:3px 0;color:#475467;">Includes VAT ({{ order.vat_rate|floatformat:"-2" }}%)</td><td align="right">KES {{ order.vat_amount|intcomma }}</td></tr>{% endif %}
   <tr><td colspan="2" style="padding:4px 0 0;color:#475467;">{{ paid_with }}</td></tr>
 </table>

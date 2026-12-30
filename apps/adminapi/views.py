@@ -116,7 +116,8 @@ class AdminOrderDetailView(AdminAPIView):
         order = self._order(number)
         data = OrderStatusSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        services.set_status(order, data.validated_data["status"], request.user, data.validated_data["note"].strip())
+        v = data.validated_data
+        services.set_status(order, v["status"], request.user, v["note"].strip(), v["paid_with"], v["receipt"])
         return Response(AdminOrderSerializer(self._order(number), context={"request": request}).data)
 
 
@@ -288,7 +289,7 @@ class AdminCatalogSummaryView(AdminAPIView):
 @extend_schema(tags=["admin"])
 class AdminPaymentListView(AdminAPIView):
     @extend_schema(
-        parameters=[OpenApiParameter("provider", OpenApiTypes.STR, enum=["sasapay", "paystack"]),
+        parameters=[OpenApiParameter("provider", OpenApiTypes.STR, enum=["sasapay", "paystack", "collected"]),
                     OpenApiParameter("status", OpenApiTypes.STR, enum=["pending", "succeeded", "failed", "cancelled"]),
                     Q, PAGE],
         responses={200: AdminPaymentSerializer(many=True)},

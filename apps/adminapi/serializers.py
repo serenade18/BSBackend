@@ -43,6 +43,7 @@ class AdminOrderSerializer(OrderSerializer):
         return [
             {"reference": p.reference, "provider": p.provider, "method": p.method, "amount": p.amount,
              "status": p.status, "phone": mask(p.phone) or None, "receipt": p.receipt or None,
+             "paid_with": p.paid_with or None,
              "failure_reason": p.failure_reason or None, "created_at": at.to_representation(p.created_at),
              "completed_at": at.to_representation(p.completed_at) if p.completed_at else None}
             for p in sorted(obj.payments.all(), key=lambda p: p.id)
@@ -61,6 +62,9 @@ class OrderStatusSerializer(serializers.Serializer):
     CHOOSE = "Choose confirmed, shipped, delivered or cancelled."
     status = serializers.CharField(error_messages=_messages(CHOOSE))
     note = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
+    # Delivering a pay-on-delivery order: how the buyer paid
+    paid_with = serializers.CharField(required=False, allow_blank=True, max_length=10, default="")
+    receipt = serializers.CharField(required=False, allow_blank=True, max_length=60, default="")
 
 
 # ---- Products -------------------------------------------------------------------------------------
