@@ -36,6 +36,14 @@
       "namedRegex": "^/admin/orders/(?<nxtPnumber>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/admin/orders/[number]/invoice",
+      "regex": "^/admin/orders/([^/]+?)/invoice(?:/)?$",
+      "routeKeys": {
+        "nxtPnumber": "nxtPnumber"
+      },
+      "namedRegex": "^/admin/orders/(?<nxtPnumber>[^/]+?)/invoice(?:/)?$"
+    },
+    {
       "page": "/admin/products/[slug]",
       "regex": "^/admin/products/([^/]+?)(?:/)?$",
       "routeKeys": {
