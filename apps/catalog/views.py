@@ -50,6 +50,7 @@ class ProductListView(PublicView):
         parameters=[
             OpenApiParameter("category", OpenApiTypes.STR, description="Category slug"),
             OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: one card per best-selling product"),
+            OpenApiParameter("deals", OpenApiTypes.BOOL, description="true: in a timed deal, ending soonest first"),
             OpenApiParameter("slugs", OpenApiTypes.STR, description="Comma-separated slugs, returned in that order"),
         ],
         responses={200: ProductSerializer(many=True)},
@@ -61,6 +62,7 @@ class ProductListView(PublicView):
         variants = services.list_variants(
             category=params.get("category") or None,
             best_seller=params.get("best_seller", "").lower() in ("true", "1"),
+            deals=params.get("deals", "").lower() in ("true", "1"),
             slugs=[s.strip() for s in slugs.split(",")] if slugs is not None else None,
         )
         return Response(ProductSerializer(variants, many=True, context={"request": request}).data)

@@ -5,7 +5,8 @@ Same behaviour as the frontend's mock src/lib/catalog.ts (getProduct, getRelated
 
 from django.db.models import Case, IntegerField, Q, QuerySet, Value, When
 
-from apps.merchants.models import Merchant
+from apps.merchants.models import Merchant, seller_name
+from apps.promotions import services as promotions
 
 from .models import Product, ProductVariant
 
@@ -15,7 +16,7 @@ WARRANTY_ROW = {"label": "Warranty", "value": "1-year manufacturer"}
 
 def visible_variants() -> QuerySet[ProductVariant]:
     """Listed variants of active or coming-soon products from approved stores, in display order."""
-    return (
+    return promotions.with_live_deals(
         ProductVariant.objects.filter(
             listed=True,
             product__status__in=VISIBLE_STATUSES,
@@ -26,17 +27,23 @@ def visible_variants() -> QuerySet[ProductVariant]:
     )
 
 
-def list_variants(*, category: str | None = None, best_seller: bool = False, slugs: list[str] | None = None):
+def list_variants(
+    *, category: str | None = None, best_seller: bool = False, deals: bool = False, slugs: list[str] | None = None
+):
     """GET /api/products/ filters.
 
     - category: the category's slug.
     - best_seller: one card per best-selling product (its first listed variant), so a phone sold in two
       storage sizes appears once.
+    - deals: sizes in a running timed deal, the ones ending soonest first.
     - slugs: exactly these, in the order given (unknown or hidden ones are left out).
     """
     qs = visible_variants()
     if category:
         qs = qs.filter(product__category__slug=category)
+    if deals:
+        running = [v for v in qs if promotions.live_deal(v) and not is_coming_soon(v)]
+        return sorted(running, key=lambda v: promotions.live_deal(v).deal.ends_at)
     if best_seller:
         qs = qs.filter(product__best_seller=True)
         seen, firsts = set(), []
@@ -62,10 +69,23 @@ def is_coming_soon(variant: ProductVariant) -> bool:
 
 
 def shown_price(variant: ProductVariant) -> tuple[int, int | None]:
-    """(price, compareAtPrice). Coming-soon products show 0 and no original price."""
+    """(price, compareAtPrice), what a buyer pays now. Coming-soon products show 0 and no original price; in a
+    timed deal the size's own price (or its original price, when it has one) is the crossed-out one."""
     if is_coming_soon(variant):
         return 0, None
+    deal = promotions.live_deal(variant)
+    if deal:
+        return deal.price, variant.compare_at_price or variant.price
     return variant.price, variant.compare_at_price
+
+
+def shown_deal(variant: ProductVariant) -> dict | None:
+    """The running deal, with the prices to go back to when it ends (pages can outlive it by a few minutes)."""
+    item = None if is_coming_soon(variant) else promotions.live_deal(variant)
+    if item is None:
+        return None
+    return {"name": item.deal.name, "ends_at": item.deal.ends_at, "regular_price": variant.price,
+            "regular_compare_at_price": variant.compare_at_price}  # fmt: skip
 
 
 def in_stock(variant: ProductVariant) -> bool:
@@ -74,7 +94,8 @@ def in_stock(variant: ProductVariant) -> bool:
 
 def siblings(variant: ProductVariant) -> list[ProductVariant]:
     """The product's listed variants (its storage options), cheapest first."""
-    return list(variant.product.variants.filter(listed=True).order_by("price", "sort_order", "id"))
+    listed = variant.product.variants.filter(listed=True).select_related("product")
+    return list(promotions.with_live_deals(listed).order_by("price", "sort_order", "id"))
 
 
 def storage_options(variant: ProductVariant) -> list[dict]:
@@ -82,7 +103,13 @@ def storage_options(variant: ProductVariant) -> list[dict]:
     for v in siblings(variant) or [variant]:
         price, compare_at = shown_price(v)
         options.append(
-            {"label": v.storage or "Standard", "price": price, "compare_at_price": compare_at, "slug": v.slug}
+            {
+                "label": v.storage or "Standard",
+                "price": price,
+                "compare_at_price": compare_at,
+                "slug": v.slug,
+                "deal": shown_deal(v),
+            }
         )
     return options
 
@@ -110,8 +137,7 @@ def in_the_box(variant: ProductVariant) -> list[str]:
 
 
 def seller(variant: ProductVariant) -> str:
-    """The store that sells it, or Bigstore itself"""
-    return variant.product.merchant.name if variant.product.merchant_id else "Bigstore"
+    return seller_name(variant.product.merchant)
 
 
 def watermark(variant: ProductVariant) -> str:

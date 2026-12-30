@@ -5,6 +5,7 @@ listed for it; some roles may also read (GET) an area they can't change. Paths t
 administrators only, so a new admin endpoint is closed until it's given an area here.
 """
 
+from django.conf import settings
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .models import StaffRole
@@ -36,6 +37,8 @@ PREFIXES: dict[str, str] = {
     "/api/admin/category-tiles/": MARKETING,
     "/api/admin/brand-strip/": MARKETING,
     "/api/admin/news-posts/": MARKETING,
+    "/api/admin/coupons/": MARKETING,
+    "/api/admin/deals/": MARKETING,
     "/api/admin/media/": MEDIA,
     "/api/admin/reports/": ADMIN,
     "/api/admin/settings/": ADMIN,
@@ -60,12 +63,19 @@ CAN_READ: dict[str, set[str]] = {
 
 # What the /admin menu shows per role (the frontend hides the rest)
 SECTIONS: dict[str, list[str]] = {
-    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "marketing", "news",
-              "media", "website", "reports", "messages", "staff"],
+    R.ADMIN: ["dashboard", "orders", "products", "merchants", "customers", "payments", "promotions", "marketing",
+              "news",              "media", "website", "reports", "messages", "staff"],
     R.ORDERS: ["dashboard", "orders", "customers", "payments", "messages"],
     R.CATALOGUE: ["dashboard", "products", "merchants", "media"],
-    R.MARKETING: ["dashboard", "marketing", "news", "media"],
+    R.MARKETING: ["dashboard", "promotions", "marketing", "news", "media"],
 }  # fmt: skip
+
+MARKETPLACE_ONLY = {"merchants"}  # stores, commission and payouts: hidden while Bigstore is the only seller
+
+
+def sections(role: str) -> list[str]:
+    return [s for s in SECTIONS.get(role, []) if settings.MARKETPLACE or s not in MARKETPLACE_ONLY]
+
 
 NOT_FOR_ROLE = "Your role can't open this. Ask an administrator."
 

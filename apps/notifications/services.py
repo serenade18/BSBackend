@@ -209,7 +209,7 @@ def _placed(order: Order, frm: str, key: str) -> None:
 
 
 def _confirmed(order: Order, frm: str, key: str) -> None:
-    sms(order.phone, f"Bigstore: The store has confirmed order {order.number}. We'll text you when it's on its way.",
+    sms(order.phone, f"Bigstore: Order {order.number} is confirmed. We'll text you when it's on its way.",
         template="order_confirmed", key=f"{key}-buyer-sms", order=order)  # fmt: skip
 
 

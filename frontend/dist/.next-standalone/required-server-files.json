@@ -28,14 +28,14 @@
     "compress": true,
     "images": {
       "deviceSizes": [
+        420,
         640,
-        750,
         828,
         1080,
         1200,
+        1440,
         1920,
-        2048,
-        3840
+        2560
       ],
       "imageSizes": [
         16,
@@ -52,7 +52,7 @@
       "loaderFile": "",
       "domains": [],
       "disableStaticImages": false,
-      "minimumCacheTTL": 60,
+      "minimumCacheTTL": 2678400,
       "formats": [
         "image/webp"
       ],

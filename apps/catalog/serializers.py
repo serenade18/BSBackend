@@ -37,6 +37,13 @@ class CategorySerializer(serializers.ModelSerializer):
         return obj.option_label or None
 
 
+class DealSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    ends_at = serializers.DateTimeField()
+    regular_price = serializers.IntegerField()
+    regular_compare_at_price = serializers.IntegerField(allow_null=True)
+
+
 class ProductSerializer(serializers.ModelSerializer):
     """A product card. `id` is the variant's id: it is what the cart stores."""
 
@@ -51,12 +58,13 @@ class ProductSerializer(serializers.ModelSerializer):
     merchant = serializers.SerializerMethodField()
     coming_soon = serializers.SerializerMethodField()
     in_stock = serializers.SerializerMethodField()
+    deal = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductVariant
         fields = [
             "id", "slug", "name", "brand", "price", "compare_at_price", "image", "category", "spec",
-            "storage", "option", "group", "merchant", "coming_soon", "in_stock",
+            "storage", "option", "group", "merchant", "coming_soon", "in_stock", "deal",
         ]  # fmt: skip
 
     def get_price(self, obj) -> int:
@@ -86,12 +94,18 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_in_stock(self, obj) -> bool:
         return services.in_stock(obj)
 
+    @extend_schema_field(DealSerializer(allow_null=True))
+    def get_deal(self, obj):
+        deal = services.shown_deal(obj)
+        return DealSerializer(deal).data if deal else None
+
 
 class StorageOptionSerializer(serializers.Serializer):
     label = serializers.CharField()
     price = serializers.IntegerField()
     compare_at_price = serializers.IntegerField(allow_null=True)
     slug = serializers.CharField()
+    deal = DealSerializer(allow_null=True)
 
 
 class SpecRowSerializer(serializers.Serializer):
@@ -122,7 +136,7 @@ class ProductDetailSerializer(ProductSerializer):
 
     @extend_schema_field(StorageOptionSerializer(many=True))
     def get_storage_options(self, obj):
-        return services.storage_options(obj)
+        return StorageOptionSerializer(services.storage_options(obj), many=True).data
 
     @extend_schema_field(ColourSerializer(many=True))
     def get_colours(self, obj):

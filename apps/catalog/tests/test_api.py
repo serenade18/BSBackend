@@ -60,9 +60,10 @@ def test_product_card_shape_matches_the_spec_example(api, phones):
         "storage": "256GB",
         "option": None,
         "group": "new",
-        "merchant": "Samsung Official Store",
+        "merchant": "Bigstore",
         "comingSoon": False,
         "inStock": True,
+        "deal": None,
     }
     assert image["src"].startswith("http://testserver/media/catalog/products/phone")
     assert (image["width"], image["height"], image["alt"]) == (47, 47, "Samsung Galaxy S25 Ultra")
@@ -143,14 +144,14 @@ def test_unknown_product_is_404(api, phones):
 def test_detail_storage_options_cheapest_first(api, phones):
     res = api.get("/api/products/galaxy-s25-ultra-512/").json()
     assert res["storageOptions"] == [
-        {"label": "256GB", "price": 120000, "compareAtPrice": 130000, "slug": "galaxy-s25-ultra-256"},
-        {"label": "512GB", "price": 130000, "compareAtPrice": 140000, "slug": "galaxy-s25-ultra-512"},
+        {"label": "256GB", "price": 120000, "compareAtPrice": 130000, "slug": "galaxy-s25-ultra-256", "deal": None},
+        {"label": "512GB", "price": 130000, "compareAtPrice": 140000, "slug": "galaxy-s25-ultra-512", "deal": None},
     ]
 
 
 def test_single_variant_storage_option_says_standard(api, phones):
     assert api.get("/api/products/tcl-55c645/").json()["storageOptions"] == [
-        {"label": "Standard", "price": 62700, "compareAtPrice": None, "slug": "tcl-55c645"}
+        {"label": "Standard", "price": 62700, "compareAtPrice": None, "slug": "tcl-55c645", "deal": None}
     ]
 
 

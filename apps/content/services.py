@@ -10,6 +10,7 @@ from apps.catalog import services as catalog
 from .models import Brand, CategoryTile, CategoryTileImage, HeroSlide, NewsPost, PromoBanner
 
 NEWS_ON_HOME = 3
+DEALS_ON_HOME = 8
 
 
 def home() -> dict[str, QuerySet | list]:
@@ -19,6 +20,7 @@ def home() -> dict[str, QuerySet | list]:
         "category_tiles": CategoryTile.objects.select_related("category").prefetch_related(
             Prefetch("images", queryset=CategoryTileImage.objects.order_by("sort_order", "id"))
         ),
+        "deals": catalog.list_variants(deals=True)[:DEALS_ON_HOME],
         "best_sellers": catalog.list_variants(best_seller=True),
         "brands": Brand.objects.all(),
         "news_posts": NewsPost.objects.filter(published=True)[:NEWS_ON_HOME],

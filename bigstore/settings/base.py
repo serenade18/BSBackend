@@ -26,6 +26,9 @@ STOREFRONT_INTERNAL_URL = env("STOREFRONT_INTERNAL_URL", default=STOREFRONT_URL)
 REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
 # content migration 0006 fills an empty database with the store (fixtures/); the tests turn it off
 SEED_STORE_ON_MIGRATE = env.bool("SEED_STORE_ON_MIGRATE", default=True)
+# Bigstore is a single seller: buyers and staff only ever see "Bigstore", and /admin has no Merchants, commission or
+# payouts. The stores on record stay as they are; true brings their names and those screens back.
+MARKETPLACE = env.bool("MARKETPLACE", default=False)
 
 # No Django admin: the back office is the Next.js /admin, backed by /api/admin/ endpoints.
 INSTALLED_APPS = [
@@ -45,6 +48,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.delivery",
     "apps.cart",
+    "apps.promotions",
     "apps.orders",
     "apps.payments",
     "apps.notifications",
@@ -80,6 +84,9 @@ TEMPLATES = [
 
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres://bigstore:bigstore@localhost:5432/bigstore")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# Keep a connection for a minute: opening one per request is slow when the database is on another server
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=0)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Redis for the cache (catalogue responses, throttles) and later the Celery queue. Optional for small
@@ -120,6 +127,7 @@ AWS_LOCATION = env("AWS_LOCATION", default="")  # folder in the bucket, e.g. "st
 AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="") or None
 AWS_QUERYSTRING_AUTH = False  # public product images; nothing private is uploaded
 AWS_S3_FILE_OVERWRITE = False
+AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "public, max-age=31536000, immutable"}  # every upload has its own name
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage"
@@ -149,6 +157,7 @@ REST_FRAMEWORK = {
         "admin_signup": env("THROTTLE_ADMIN_SIGNUP", default="5/hour"),
         "staff_invite": env("THROTTLE_STAFF_INVITE", default="30/hour"),
         "place_order": env("THROTTLE_PLACE_ORDER", default="20/hour"),
+        "coupon_check": env("THROTTLE_COUPON_CHECK", default="40/min"),
         "order_lookup": env("THROTTLE_ORDER_LOOKUP", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",

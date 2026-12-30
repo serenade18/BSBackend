@@ -38,7 +38,7 @@ def catalogue():
     [("get", BRANDS), ("post", BRANDS), ("patch", f"{BRANDS}samsung/"), ("delete", f"{BRANDS}samsung/"),
      ("get", CATEGORIES), ("post", CATEGORIES), ("patch", f"{CATEGORIES}tablets/"), ("delete", f"{CATEGORIES}x/"),
      ("put", f"{CATEGORIES}order/"), ("post", f"{CATEGORIES}x/hero-images/"), ("post", PRODUCTS),
-     ("delete", f"{PRODUCTS}x/"), ("post", f"{PRODUCTS}x/sizes/"),
+     ("delete", f"{PRODUCTS}x/"), ("post", f"{PRODUCTS}x/sizes/"), ("post", f"{PRODUCTS}x/duplicate/"),
      ("post", f"{PRODUCTS}bulk-delete/"), ("post", f"{CATEGORIES}bulk-delete/")],
 )  # fmt: skip
 def test_buyers_and_anonymous_are_refused(api, user, method, url):  # noqa: F811
@@ -50,7 +50,9 @@ def test_buyers_and_anonymous_are_refused(api, user, method, url):  # noqa: F811
 # ---- Brands ---------------------------------------------------------------------------------------------
 
 
-def test_brand_list_counts_and_stores(admin_api, catalogue):  # noqa: F811
+def test_brand_list_counts_and_stores(admin_api, catalogue, settings):  # noqa: F811
+    assert all(r["merchants"] == [] for r in admin_api.get(BRANDS).json())  # Bigstore is the only seller
+    settings.MARKETPLACE = True
     rows = {r["name"]: r for r in admin_api.get(BRANDS).json()}
     assert rows["Samsung"] == {
         "id": "samsung", "name": "Samsung", "logo": None, "products": 2, "live": 2,
@@ -59,7 +61,8 @@ def test_brand_list_counts_and_stores(admin_api, catalogue):  # noqa: F811
     assert (rows["Apple"]["products"], rows["Apple"]["merchants"]) == (0, [])
 
 
-def test_brand_list_with_products_sold_by_bigstore_and_by_a_store(admin_api, catalogue):  # noqa: F811
+def test_brand_list_with_products_sold_by_bigstore_and_by_a_store(admin_api, catalogue, settings):  # noqa: F811
+    settings.MARKETPLACE = True
     ProductFactory(brand="Samsung", category=catalogue["phones"], merchant=None)
     res = admin_api.get(BRANDS)
     assert res.status_code == 200
@@ -94,12 +97,15 @@ def test_brand_create_rename_logo_delete(admin_api, catalogue, django_capture_on
     }
 
 
-def test_brand_used_only_by_a_store_cant_be_deleted(admin_api):  # noqa: F811
+def test_brand_used_only_by_a_store_cant_be_deleted_in_a_marketplace(admin_api, settings):  # noqa: F811
+    settings.MARKETPLACE = True
     MerchantFactory(brand="Tecno")  # saving a store through services adds its brand; a factory doesn't
     ensure_brand("Tecno")
     assert admin_api.delete(f"{BRANDS}tecno/").json() == {
         "detail": ["Tecno Official Store sells Tecno. Change the store's brand first."]
     }
+    settings.MARKETPLACE = False  # the store isn't shown anywhere, so it mustn't be in the way
+    assert admin_api.delete(f"{BRANDS}tecno/").status_code == 204
 
 
 def test_new_store_adds_its_brand(admin_api):  # noqa: F811
@@ -326,6 +332,47 @@ def test_add_size_copies_the_photo(admin_api, catalogue):  # noqa: F811
     assert admin_api.post(
         f"{PRODUCTS}galaxy-s25-ultra-256/sizes/", {"spec": "x", "price": 1, "stock": 1}, "json"
     ).json() == {"storage": ["Enter the size that makes it different, like 512GB."]}
+
+
+def test_duplicate_is_a_hidden_product_of_its_own(admin_api, catalogue):  # noqa: F811
+    source = ProductVariant.objects.get(slug="galaxy-s25-ultra-256")
+    s25 = catalogue["s25"]
+    Product.objects.filter(pk=s25.pk).update(best_seller=True, specs=[{"label": "Display", "value": "6.9"}])
+    s25.colours.create(name="Black", hex="#000000")
+    s25.gallery.create(image=upload(), alt="Back")
+    s25.related.add(ProductVariant.objects.get(slug="galaxy-s25-ultra-512"))
+
+    res = admin_api.post(f"{PRODUCTS}galaxy-s25-ultra-256/duplicate/")
+    assert res.status_code == 201, res.content
+    p = res.json()
+    assert (p["productName"], p["slug"]) == (f"{s25.name} (copy)", "samsung-galaxy-s25-ultra-copy-256gb")
+    assert p["name"] == "Samsung Galaxy S25 Ultra (copy) 256GB"
+    assert (p["status"], p["stock"], p["bestSeller"], p["price"]) == ("hidden", 0, False, 120000)
+    assert len(p["sizes"]) == 1  # only the size that was copied
+
+    new = ProductVariant.objects.select_related("product").get(slug=p["slug"])
+    assert new.product_id != s25.pk and new.sku != source.sku
+    assert (new.product.category_id, new.product.merchant_id) == (s25.category_id, s25.merchant_id)
+    assert new.product.specs == [{"label": "Display", "value": "6.9"}]
+    assert [c.name for c in new.product.colours.all()] == ["Black"]
+    assert new.product.related.count() == 1
+    source.refresh_from_db()
+    assert (source.stock, source.product.status, source.product.best_seller) == (source.stock, "active", True)
+
+    # The photos are its own: deleting the copy leaves the original's in place
+    photo, theirs = new.product.gallery.get().image.name, s25.gallery.get().image.name
+    assert new.image.name != source.image.name and photo != theirs
+    again = admin_api.post(f"{PRODUCTS}galaxy-s25-ultra-256/duplicate/").json()
+    assert again["slug"] not in (new.slug, source.slug)
+    assert admin_api.delete(f"{PRODUCTS}{new.slug}/").status_code == 204
+    assert default_storage.exists(source.image.name) and default_storage.exists(theirs)
+    assert admin_api.post(f"{PRODUCTS}nope/duplicate/").status_code == 404
+
+
+def test_duplicate_of_a_long_name_fits(admin_api, catalogue):  # noqa: F811
+    ProductVariant.objects.filter(slug="galaxy-s25-ultra-256").update(name="Long " * 32)
+    slugs = {admin_api.post(f"{PRODUCTS}galaxy-s25-ultra-256/duplicate/").json()["slug"] for _ in range(3)}
+    assert len(slugs) == 3
 
 
 def test_delete_size_then_product_but_not_once_ordered(admin_api, catalogue):  # noqa: F811

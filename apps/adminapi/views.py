@@ -1,7 +1,10 @@
+import csv
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -45,14 +48,30 @@ class DashboardView(AdminAPIView):
         return Response(data)
 
 
+ORDER_FILTERS = [
+    OpenApiParameter("status", OpenApiTypes.STR, enum=list(services.ORDER_TABS)),
+    Q,
+    OpenApiParameter("from", OpenApiTypes.DATE, description="Placed on or after this day"),
+    OpenApiParameter("to", OpenApiTypes.DATE, description="Placed on or before this day"),
+    OpenApiParameter("paid", OpenApiTypes.STR, enum=list(services.PAID)),
+]
+
+
+def _filtered_orders(request):
+    p = request.query_params
+    return services.admin_orders(
+        p.get("status", "all"), p.get("q", ""), p.get("from", ""), p.get("to", ""), p.get("paid", "")
+    )
+
+
 @extend_schema(tags=["admin orders"])
 class AdminOrderListView(AdminAPIView):
     @extend_schema(
-        parameters=[OpenApiParameter("status", OpenApiTypes.STR, enum=list(services.ORDER_TABS)), Q, PAGE],
+        parameters=[*ORDER_FILTERS, PAGE],
         responses={200: AdminOrderSerializer(many=True)},
     )
     def get(self, request):
-        qs, counts = services.admin_orders(request.query_params.get("status", "all"), request.query_params.get("q", ""))
+        qs, counts = _filtered_orders(request)
         paginator = Standard()
         page = paginator.paginate_queryset(qs, request, view=self)
         response = paginator.get_paginated_response(
@@ -60,6 +79,24 @@ class AdminOrderListView(AdminAPIView):
         )
         response.data["counts"] = counts
         return response
+
+
+def _csv(name, rows):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{name}-{timezone.localdate()}.csv"'
+    response["Cache-Control"] = "no-store"  # staff only; orders carry buyers' contact details
+    response.write("\ufeff")  # so Excel reads it as UTF-8
+    csv.writer(response).writerows(rows)
+    return response
+
+
+@extend_schema(tags=["admin orders"])
+class AdminOrderExportView(AdminAPIView):
+    @extend_schema(parameters=ORDER_FILTERS, responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        """Every order the list's filters match (all pages), as a CSV for Excel or Google Sheets."""
+        qs, _ = _filtered_orders(request)
+        return _csv("orders", services.export_rows(qs))
 
 
 @extend_schema(tags=["admin orders"])
@@ -83,21 +120,37 @@ class AdminOrderDetailView(AdminAPIView):
         return Response(AdminOrderSerializer(self._order(number), context={"request": request}).data)
 
 
+PRODUCT_FILTERS = [
+    Q,
+    OpenApiParameter("category", OpenApiTypes.STR),
+    OpenApiParameter("stock", OpenApiTypes.STR, enum=["low", "out"]),
+    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"]),
+    OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: only best sellers"),
+    OpenApiParameter("sort", OpenApiTypes.STR, enum=list(services.PRODUCT_SORTS), description="Default: store order"),
+]
+
+
+def _filtered_products(request):
+    p = request.query_params
+    return services.admin_products(
+        p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""),
+        best_seller=p.get("best_seller", "").lower() in ("true", "1"), sort=p.get("sort", ""),
+    )  # fmt: skip
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductExportView(AdminAPIView):
+    @extend_schema(parameters=PRODUCT_FILTERS, responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        """Every product the list's filters match (all pages, same order), as a CSV for Excel or Google Sheets."""
+        return _csv("products", services.product_rows(_filtered_products(request)))
+
+
 @extend_schema(tags=["admin products"])
 class AdminProductListView(AdminAPIView):
-    @extend_schema(
-        parameters=[Q, PAGE, OpenApiParameter("category", OpenApiTypes.STR),
-                    OpenApiParameter("stock", OpenApiTypes.STR, enum=["low", "out"]),
-                    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"]),
-                    OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: only best sellers")],
-        responses={200: AdminProductSerializer(many=True)},
-    )  # fmt: skip
+    @extend_schema(parameters=[*PRODUCT_FILTERS, PAGE], responses={200: AdminProductSerializer(many=True)})
     def get(self, request):
-        p = request.query_params
-        qs = services.admin_products(
-            p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""),
-            best_seller=p.get("best_seller", "").lower() in ("true", "1"),
-        )  # fmt: skip
+        qs = _filtered_products(request)
         paginator = Standard()
         page = paginator.paginate_queryset(qs, request, view=self)
         return paginator.get_paginated_response(
@@ -177,6 +230,15 @@ class AdminProductDetailView(AdminAPIView):
         """Delete this size (the last size deletes the product). Refused once it has been ordered."""
         staff.delete_size(self._variant(slug))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductDuplicateView(AdminAPIView):
+    @extend_schema(request=None, responses={201: AdminProductDetailSerializer, 400: FIELD_ERRORS})
+    def post(self, request, slug):
+        """A hidden copy of this size as a product of its own, to edit and publish."""
+        new = staff.duplicate_product(get_object_or_404(ProductVariant, slug=slug))
+        return Response(_detail(request, new.slug), status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["admin products"])

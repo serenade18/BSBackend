@@ -86,7 +86,7 @@ def test_buyer_cannot_cancel_once_confirmed(signed_in, shop):
     services.transition(order, OrderStatus.CONFIRMED)
     res = signed_in.post(f"/api/orders/{number}/cancel/")
     assert res.status_code == 400
-    assert res.json() == {"detail": "This order can no longer be cancelled. Contact the merchant for help."}
+    assert res.json() == {"detail": "This order can no longer be cancelled. Contact Bigstore for help."}
 
 
 def test_guests_cannot_cancel(api, shop):

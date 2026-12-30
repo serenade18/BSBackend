@@ -4,9 +4,11 @@ the catalogue and accounts, and changes them only through their own services.
 Revenue everywhere = totals of paid, non-cancelled orders. Days are Nairobi days.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, F, Max, Min, OuterRef, Q, QuerySet, Subquery, Sum
@@ -16,6 +18,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product, ProductVariant
 from apps.core.phone import normalize_phone
+from apps.merchants.models import seller_name
 from apps.orders import services as orders
 from apps.orders.models import Order, OrderItem, OrderStatus
 
@@ -173,6 +176,8 @@ def dashboard(now=None) -> dict:
 # ---- Orders -----------------------------------------------------------------------------------------
 
 ORDER_TABS = ("all", "open", *S.values)
+PAID = ("yes", "no")
+DAY = "Use a date like 2026-12-31."
 
 
 def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
@@ -186,9 +191,28 @@ def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
     return qs.filter(match)
 
 
-def admin_orders(status: str = "all", q: str = "") -> tuple[QuerySet[Order], dict]:
-    """The list for a tab, and the count for every tab (both with the search applied)."""
+def _day(value: str, field: str) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ValidationError({field: [DAY]}) from None
+
+
+def admin_orders(
+    status: str = "all", q: str = "", date_from: str = "", date_to: str = "", paid: str = ""
+) -> tuple[QuerySet[Order], dict]:
+    """The list for a tab, and the count for every tab (both with the search and filters applied).
+    Days are Nairobi days, both included. paid: "yes" (money was received, even if cancelled since) or "no"."""
     base = search_orders(Order.objects.all(), q)
+    first, last = _day(date_from, "from"), _day(date_to, "to")
+    if first:
+        base = base.filter(placed_at__date__gte=first)
+    if last:
+        base = base.filter(placed_at__date__lte=last)
+    if paid in PAID:
+        base = base.filter(paid_at__isnull=paid == "no")
     by_status = status_counts(base)
     counts = {"all": sum(by_status.values()), "open": sum(by_status[s] for s in OPEN), **by_status}
     qs = base
@@ -198,6 +222,41 @@ def admin_orders(status: str = "all", q: str = "") -> tuple[QuerySet[Order], dic
         qs = qs.filter(status=status)
     qs = qs.prefetch_related("items__merchant", "events", "payments").order_by("-placed_at", "-id")
     return qs, counts
+
+
+EXPORT_COLUMNS = (
+    "Order", "Placed", "Status", "Paid", "Customer", "Email", "Phone", "Items", "Units", "Delivery", "County", "Town",
+    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Discount (Ksh)", "Coupon",
+    "Total (Ksh)", "VAT in total (Ksh)", "VAT rate (%)", "Refund due",
+)  # fmt: skip
+
+
+def _cell(value) -> str | int:
+    """Buyers type their own names and addresses: text a spreadsheet would run as a formula gets a leading '."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return f"'{value}"
+    return value
+
+
+def _when(moment) -> str:
+    return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M") if moment else ""
+
+
+def export_rows(qs: QuerySet[Order]) -> Iterator[list]:
+    """The header, then a row per order. Phones are written 0712 345 678, so a spreadsheet keeps them as text."""
+    yield list(EXPORT_COLUMNS)
+    for o in qs.iterator(chunk_size=500):
+        items = list(o.items.all())
+        paid = [p for p in o.payments.all() if p.status == "succeeded"]
+        phone = f"0{o.phone[3:6]} {o.phone[6:9]} {o.phone[9:]}"
+        yield [_cell(v) for v in (
+            o.number, _when(o.placed_at), o.get_status_display(), _when(o.paid_at), o.name, o.email, phone,
+            "; ".join(f"{i.qty} x {i.name}{f' ({i.variant_label})' if i.variant_label else ''}" for i in items),
+            sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town, o.address,
+            o.get_payment_method_display(), ", ".join(p.receipt for p in paid if p.receipt),
+            o.subtotal, o.delivery_fee, o.discount, o.coupon_code, o.total, o.vat_amount, float(o.vat_rate),
+            "Yes" if o.refund_due else "",
+        )]  # fmt: skip
 
 
 def get_order(number: str) -> Order | None:
@@ -230,8 +289,21 @@ STOCK = "Enter a whole number, 0 or more."
 SPEC = "Enter a short spec line, like 256GB · 12GB RAM."
 
 
+# ?sort=. Ties, and anything else, keep the store's own order (category, then the size's place in it).
+STORE_ORDER = ("product__category__sort_order", "sort_order", "id")
+PRODUCT_SORTS = {
+    "newest": ("-id",),
+    "name": (Lower("name"),),
+    "price": ("price",),
+    "-price": ("-price",),
+    "stock": ("stock",),
+    "-stock": ("-stock",),
+    "-sold": ("-units_sold",),
+}
+
+
 def admin_products(
-    q: str = "", category: str = "", stock: str = "", status: str = "", best_seller: bool = False
+    q: str = "", category: str = "", stock: str = "", status: str = "", best_seller: bool = False, sort: str = ""
 ) -> QuerySet[ProductVariant]:
     """Each row carries `units_sold`: units in paid orders that weren't cancelled (as the dashboard counts them)."""
     sold = (
@@ -245,7 +317,10 @@ def admin_products(
     )
     q = (q or "").strip()
     if q:
-        qs = qs.filter(Q(name__icontains=q) | Q(product__brand__icontains=q) | Q(product__merchant__name__icontains=q))
+        match = Q(name__icontains=q) | Q(product__brand__icontains=q)
+        if settings.MARKETPLACE:
+            match |= Q(product__merchant__name__icontains=q)
+        qs = qs.filter(match)
     if category and category != "all":
         qs = qs.filter(product__category__slug=category)
     if stock in ("low", "out"):
@@ -255,7 +330,30 @@ def admin_products(
         qs = qs.filter(product__status=status)
     if best_seller:
         qs = qs.filter(product__best_seller=True)
-    return qs.order_by("product__category__sort_order", "sort_order", "id")
+    return qs.order_by(*PRODUCT_SORTS.get(sort, ()), *STORE_ORDER)
+
+
+PRODUCT_COLUMNS = (
+    "Name", "Spec", "Brand", "Category", "Store", "SKU", "Web address", "Price (Ksh)", "Original price (Ksh)", "Stock",
+    "Status", "Best seller", "Units sold",
+)  # fmt: skip
+
+
+def product_rows(qs: QuerySet[ProductVariant]) -> Iterator[list]:
+    """The header, then a row per size, in the list's order. No "Store" column unless there are several."""
+    store = PRODUCT_COLUMNS.index("Store")
+
+    def shown(row) -> list:
+        return [value for i, value in enumerate(row) if i != store or settings.MARKETPLACE]
+
+    yield shown(PRODUCT_COLUMNS)
+    for v in qs.iterator(chunk_size=500):
+        p = v.product
+        yield shown(_cell(value) for value in (
+            v.name, v.spec, p.brand, p.category.name, seller_name(p.merchant), v.sku, v.slug,
+            v.price, "" if v.compare_at_price is None else v.compare_at_price, v.stock, p.get_status_display(),
+            "Yes" if p.best_seller else "", v.units_sold,
+        ))  # fmt: skip
 
 
 @dataclass
@@ -323,7 +421,7 @@ def report(period: str = "month", now=None) -> dict:
     """GET /api/admin/reports/?period=today|week|month|all (paid, non-cancelled orders)."""
     period = period if period in PERIODS else "month"
     qs = _in_period(paid_orders(), period, now)
-    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"))
+    totals = qs.aggregate(revenue=Sum("total"), orders=Count("id"), vat=Sum("vat_amount"))
     items = OrderItem.objects.filter(order__in=qs)
 
     counties = {}
@@ -342,6 +440,7 @@ def report(period: str = "month", now=None) -> dict:
         "period": period,
         "revenue": totals["revenue"] or 0,
         "orders": totals["orders"],
+        "vat": totals["vat"] or 0,
         "by_category": _split(items, "variant__product__category__slug", "variant__product__category__name"),
         "by_brand": _split(items, "variant__product__brand", "variant__product__brand"),
         "by_merchant": _split(items, "merchant__slug", "merchant__name"),
@@ -369,7 +468,8 @@ def catalog_summary() -> dict:
         b = brands.setdefault(
             row["product__brand"], {"name": row["product__brand"], "merchants": [], "products": 0, "live": 0}
         )
-        b["merchants"].append(row["product__merchant__name"])
+        if settings.MARKETPLACE:
+            b["merchants"].append(row["product__merchant__name"])
         b["products"] += row["n"]
         b["live"] += row["live"]
     return {"categories": list(categories.values()), "brands": sorted(brands.values(), key=lambda b: b["name"])}

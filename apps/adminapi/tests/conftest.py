@@ -40,7 +40,7 @@ def make_order(
 
 @pytest.fixture
 def book(shop, user):  # noqa: F811
-    """Five orders with known numbers (Nairobi delivery: 300 per store).
+    """Five orders with known numbers (Nairobi delivery: 300).
 
     A  today       TV x1    197,100  M-Pesa  jane@example.com  placed
     B  3 days ago  S25 x2   240,300  card    Bob@Example.com   delivered

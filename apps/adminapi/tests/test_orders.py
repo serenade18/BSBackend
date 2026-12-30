@@ -1,4 +1,10 @@
+import csv
+import io
+from datetime import UTC, datetime, timedelta
+
 import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
 
 from apps.notifications.models import NotificationLog
 from apps.orders.models import Order, OrderEvent, OrderStatus
@@ -122,3 +128,64 @@ def test_shipped_cant_go_back(admin_api, book):
 def test_cancelling_a_paid_order_marks_the_refund(admin_api, book):
     res = admin_api.patch(f"{LIST}{book['A'].number}/", {"status": "cancelled"}, format="json").json()
     assert (res["status"], res["refundDue"], res["cancelledReason"]) == ("cancelled", True, "Cancelled by Bigstore")
+
+
+def _csv(res):
+    assert res.status_code == 200, res.content
+    assert res["Content-Type"].startswith("text/csv")
+    return list(csv.DictReader(io.StringIO(res.content.decode("utf-8-sig"))))
+
+
+def test_date_and_paid_filters(admin_api, book):
+    today = timezone.localdate()
+    day = lambda n: (today - timedelta(days=n)).isoformat()  # noqa: E731
+    found = lambda **p: {o["number"] for o in admin_api.get(LIST, p).json()["results"]}  # noqa: E731
+    num = {k: o.number for k, o in book.items()}
+    assert found(**{"from": day(3)}) == {num["A"], num["B"], num["D"]}
+    assert found(**{"from": day(10), "to": day(3)}) == {num["B"], num["C"]}  # both days included
+    assert found(paid="no") == {num["D"]}
+    assert found(paid="yes") == {num["A"], num["B"], num["C"], num["E"]}
+    counts = admin_api.get(LIST, {"from": day(3), "paid": "yes"}).json()["counts"]
+    assert (counts["all"], counts["placed"], counts["delivered"], counts["confirmed"]) == (2, 1, 1, 0)
+    res = admin_api.get(LIST, {"from": "yesterday"})
+    assert (res.status_code, res.json()) == (400, {"from": ["Use a date like 2026-12-31."]})
+
+
+def test_the_day_filter_uses_nairobi_days(admin_api, book):
+    # 22:30 UTC on 1 March is 01:30 on 2 March in Nairobi
+    Order.objects.filter(pk=book["A"].pk).update(placed_at=datetime(2026, 3, 1, 22, 30, tzinfo=UTC))
+    assert admin_api.get(LIST, {"from": "2026-03-02", "to": "2026-03-02"}).json()["count"] == 1
+    assert admin_api.get(LIST, {"from": "2026-03-01", "to": "2026-03-01"}).json()["count"] == 0
+
+
+def test_export_follows_the_filters(admin_api, book):
+    rows = _csv(admin_api.get(f"{LIST}export/"))
+    assert len(rows) == 5
+    assert [r["Order"] for r in _csv(admin_api.get(f"{LIST}export/", {"status": "delivered"}))] == [book["B"].number]
+    row = next(r for r in rows if r["Order"] == book["B"].number)
+    assert (row["Customer"], row["Phone"], row["Units"], row["Total (Ksh)"], row["Payment method"], row["Status"]) == (
+        "Bob Otieno", "0722 000 111", "2", "240300", "Card", "Delivered"
+    )  # fmt: skip
+    assert row["Items"].startswith("2 x ") and row["Paid"]
+    cancelled = next(r for r in rows if r["Order"] == book["C"].number)
+    assert (cancelled["Status"], cancelled["Refund due"]) == ("Cancelled", "Yes")
+
+
+def test_export_has_every_page_and_no_formulas(admin_api, book):
+    order = book["A"]
+    Order.objects.filter(pk=order.pk).update(name='=HYPERLINK("http://evil.example","x")', address="+1 Moi Avenue")
+    Order.objects.bulk_create(
+        Order(number=f"BS-X-{i}", name="Many", email="m@example.com", phone="254712345678", delivery_method="pickup",
+              delivery_eta="-", subtotal=1, total=1, payment_method="card") for i in range(20)
+    )  # fmt: skip
+    rows = _csv(admin_api.get(f"{LIST}export/"))
+    assert len(rows) == 25
+    row = next(r for r in rows if r["Order"] == order.number)
+    assert row["Customer"].startswith("'=HYPERLINK") and row["Address"] == "'+1 Moi Avenue"
+
+
+def test_export_is_for_order_staff(admin_api, staff, book):
+    assert APIClient().get(f"{LIST}export/").status_code in (401, 403)
+    staff.staff_role = "catalogue"
+    staff.save()
+    assert admin_api.get(f"{LIST}export/").status_code == 403

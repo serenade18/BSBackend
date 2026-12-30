@@ -11,7 +11,7 @@ from apps.merchants.models import Merchant
 
 pytestmark = pytest.mark.django_db
 
-KEYS = ["heroSlides", "promoBanners", "categoryTiles", "bestSellers", "brands", "newsPosts"]
+KEYS = ["heroSlides", "promoBanners", "categoryTiles", "deals", "bestSellers", "brands", "newsPosts"]
 
 
 def promo(**kwargs):

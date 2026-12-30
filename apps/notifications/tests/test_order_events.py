@@ -27,13 +27,14 @@ def test_paid_order_buyer_gets_sms_and_receipt_each_store_gets_only_its_items(
     order = move(two_store_order, S.PLACED, capture=django_capture_on_commit_callbacks)
 
     [buyer_sms] = outbox.sms_to(BUYER)
-    assert buyer_sms == (f"Bigstore: We've received KES 317,400 for order {order.number}. Paid with M-Pesa. "
+    assert buyer_sms == (f"Bigstore: We've received KES 317,100 for order {order.number}. Paid with M-Pesa. "
                          "We'll text you when it's on its way.")  # fmt: skip
     [receipt] = outbox.emails_to("jane@example.com")
     assert receipt["subject"] == f"Receipt for your Bigstore order {order.number}"
     for body in (receipt["html"], receipt["text"]):
         assert "Samsung Galaxy S25 Ultra" in body and "TCL 75C645" in body
-        assert "317,400" in body
+        assert "317,100" in body
+        assert "Official Store" not in body and "merchant" not in body.lower()
 
     [samsung_sms] = outbox.sms_to(SAMSUNG_PHONE)
     assert samsung_sms == (f"Bigstore: New paid order {order.number}: 1 item, KES 120,000. "
@@ -58,7 +59,7 @@ def test_mpesa_receipt_is_in_the_sms(two_store_order, outbox, django_capture_on_
     Payment.objects.create(order=two_store_order, provider="sasapay", method="mpesa", amount=two_store_order.total,
                            status="succeeded", reference="ref-1", receipt="SLK1234ABC")  # fmt: skip
     order = move(two_store_order, S.PLACED, capture=django_capture_on_commit_callbacks)
-    assert outbox.sms_to(BUYER) == [f"Bigstore: We've received KES 317,400 for order {order.number}. "
+    assert outbox.sms_to(BUYER) == [f"Bigstore: We've received KES 317,100 for order {order.number}. "
                                     "M-Pesa receipt SLK1234ABC. We'll text you when it's on its way."]  # fmt: skip
     assert "M-Pesa receipt SLK1234ABC" in outbox.emails_to("jane@example.com")[0]["text"]
 
@@ -78,7 +79,7 @@ def test_confirmed_shipped_delivered_texts(two_store_order, outbox, django_captu
     move(order, S.CONFIRMED, S.SHIPPED, S.DELIVERED, capture=django_capture_on_commit_callbacks)
     n = order.number
     assert outbox.sms_to(BUYER) == [
-        f"Bigstore: The store has confirmed order {n}. We'll text you when it's on its way.",
+        f"Bigstore: Order {n} is confirmed. We'll text you when it's on its way.",
         f"Bigstore: Order {n} is on its way. Arrives in 1-2 business days.",  # the en dash becomes a hyphen
         f"Bigstore: Order {n} has been delivered. Thank you for shopping with Bigstore.",
     ]
@@ -116,9 +117,9 @@ def test_cancelled_after_payment_promises_refund_and_tells_the_stores(
     outbox.emails.clear()
     move(order, S.CANCELLED, capture=django_capture_on_commit_callbacks)
     assert outbox.sms_to(BUYER) == [
-        f"Bigstore: Order {order.number} has been cancelled. We'll refund your KES 317,400."
+        f"Bigstore: Order {order.number} has been cancelled. We'll refund your KES 317,100."
     ]
-    assert "We'll refund the KES 317,400 you paid" in outbox.emails_to("jane@example.com")[0]["text"]
+    assert "We'll refund the KES 317,100 you paid" in outbox.emails_to("jane@example.com")[0]["text"]
     assert outbox.sms_to(SAMSUNG_PHONE) == [
         f"Bigstore: Order {order.number} has been cancelled. Don't send the items; "
         "if they're already on the way, contact Bigstore."

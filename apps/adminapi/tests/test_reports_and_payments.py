@@ -28,7 +28,7 @@ def test_report_by_period(admin_api, book):
 def test_catalog_summary(admin_api, shop):
     data = admin_api.get("/api/admin/catalog-summary/").json()
     brands = {b["name"]: b for b in data["brands"]}
-    assert brands["Samsung"] == {"name": "Samsung", "merchants": ["Samsung Official Store"], "products": 3, "live": 2}
+    assert brands["Samsung"] == {"name": "Samsung", "merchants": [], "products": 3, "live": 2}
     assert sum(c["products"] for c in data["categories"]) == 4
 
 

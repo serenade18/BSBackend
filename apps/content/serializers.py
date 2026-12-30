@@ -103,6 +103,7 @@ class HomeSerializer(serializers.Serializer):
     hero_slides = HeroSlideSerializer(many=True)
     promo_banners = PromoBannerSerializer(many=True)
     category_tiles = CategoryTileSerializer(many=True)
+    deals = ProductSerializer(many=True)
     best_sellers = ProductSerializer(many=True)
     brands = BrandSerializer(many=True)
     news_posts = NewsPostSerializer(many=True)
@@ -131,7 +132,7 @@ PROMO_TEXT = {
     "kicker": "Enter the small line above the big words, like 4K QLED · Google TV.",
     "big_text_1": "Enter the first big word, like BIG.",
     "big_text_2": "Enter the second big word, like SCREEN.",
-    "footnote": "Enter the line under the big words, like From the TCL Official Store.",
+    "footnote": "Enter the line under the big words, like 1-year warranty.",
     "title": 'Enter the product name, like TCL 55C645 55".',
     "heading": "Enter the heading, like Ksh62,700.",
     "body": "Enter a sentence about the offer.",
