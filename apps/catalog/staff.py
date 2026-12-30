@@ -428,6 +428,52 @@ def _new_size(product: Product, *, image, slug: str = "", sku: str = "", name: s
     return variant
 
 
+def _copy_photo(source, target) -> None:
+    """Copy the file itself: each photo is deleted with its own product. The caller saves the row."""
+    source.open("rb")
+    try:
+        target.save(source.name.rsplit("/", 1)[-1], ContentFile(source.read()), save=False)
+    finally:
+        source.close()
+
+
+@transaction.atomic
+def duplicate_product(variant: ProductVariant) -> ProductVariant:
+    """A new product copied from this size (its other sizes aren't copied), to turn into a similar one. It starts
+    hidden, out of stock and not a best seller, so nothing shows in the store or sells until staff finish it."""
+    old = variant.product
+    related = list(old.related.all())
+    product = Product.objects.create(
+        name=f"{old.name[:153]} (copy)", brand=old.brand, category=old.category, merchant=old.merchant,
+        group_key=old.group_key, specs=old.specs, in_the_box=old.in_the_box, warranty=old.warranty,
+        watermark=old.watermark, status=Product.Status.HIDDEN, sort_order=_next_position(Product.objects.all()),
+    )  # fmt: skip
+    product.related.set(related)
+    ProductColour.objects.bulk_create(
+        ProductColour(product=product, name=c.name, hex=c.hex, sort_order=c.sort_order) for c in old.colours.all()
+    )
+    for photo in old.gallery.all():
+        copy = ProductImage(product=product, alt=photo.alt, sort_order=photo.sort_order)
+        _copy_photo(photo.image, copy.image)
+        copy.save()
+    # "Galaxy S25 (copy) 256GB": starts with the product's name, so the form can rename both together
+    size = variant.name.removeprefix(old.name) if variant.name.startswith(old.name) else f" {variant.name}"
+    name = f"{product.name}{size}"[:160].strip()
+    slug = unique_slug(ProductVariant, name, fallback="product")
+    sku, n = slug.upper()[:60], 2
+    while ProductVariant.objects.filter(sku__iexact=sku).exists():
+        sku, n = f"{slug.upper()[:55]}-{n}", n + 1
+    new = ProductVariant(
+        product=product, slug=slug, sku=sku, name=name, storage=variant.storage, option=variant.option,
+        spec=variant.spec, price=variant.price, compare_at_price=variant.compare_at_price, stock=0,
+        image_alt=variant.image_alt, listed=variant.listed,
+    )  # fmt: skip
+    if variant.image:
+        _copy_photo(variant.image, new.image)
+    _save_variant(new)
+    return new
+
+
 @transaction.atomic
 def add_size(variant: ProductVariant, *, image=None, **fields) -> ProductVariant:
     """Another size of the same product (e.g. 512GB next to 256GB). Without an image it uses a copy of this
@@ -435,11 +481,7 @@ def add_size(variant: ProductVariant, *, image=None, **fields) -> ProductVariant
     product = variant.product
     new = _new_size(product, image=image, **fields)
     if image is None and variant.image:
-        variant.image.open("rb")
-        try:
-            new.image.save(variant.image.name.rsplit("/", 1)[-1], ContentFile(variant.image.read()), save=False)
-        finally:
-            variant.image.close()
+        _copy_photo(variant.image, new.image)
         new.image_alt = new.image_alt or variant.image_alt
     errors = _check_prices(product.status, new.price, new.compare_at_price)
     if errors:

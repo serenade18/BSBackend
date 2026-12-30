@@ -4,8 +4,9 @@ the catalogue and accounts, and changes them only through their own services.
 Revenue everywhere = totals of paid, non-cancelled orders. Days are Nairobi days.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -173,6 +174,8 @@ def dashboard(now=None) -> dict:
 # ---- Orders -----------------------------------------------------------------------------------------
 
 ORDER_TABS = ("all", "open", *S.values)
+PAID = ("yes", "no")
+DAY = "Use a date like 2026-12-31."
 
 
 def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
@@ -186,9 +189,28 @@ def search_orders(qs: QuerySet[Order], q: str) -> QuerySet[Order]:
     return qs.filter(match)
 
 
-def admin_orders(status: str = "all", q: str = "") -> tuple[QuerySet[Order], dict]:
-    """The list for a tab, and the count for every tab (both with the search applied)."""
+def _day(value: str, field: str) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ValidationError({field: [DAY]}) from None
+
+
+def admin_orders(
+    status: str = "all", q: str = "", date_from: str = "", date_to: str = "", paid: str = ""
+) -> tuple[QuerySet[Order], dict]:
+    """The list for a tab, and the count for every tab (both with the search and filters applied).
+    Days are Nairobi days, both included. paid: "yes" (money was received, even if cancelled since) or "no"."""
     base = search_orders(Order.objects.all(), q)
+    first, last = _day(date_from, "from"), _day(date_to, "to")
+    if first:
+        base = base.filter(placed_at__date__gte=first)
+    if last:
+        base = base.filter(placed_at__date__lte=last)
+    if paid in PAID:
+        base = base.filter(paid_at__isnull=paid == "no")
     by_status = status_counts(base)
     counts = {"all": sum(by_status.values()), "open": sum(by_status[s] for s in OPEN), **by_status}
     qs = base
@@ -198,6 +220,39 @@ def admin_orders(status: str = "all", q: str = "") -> tuple[QuerySet[Order], dic
         qs = qs.filter(status=status)
     qs = qs.prefetch_related("items__merchant", "events", "payments").order_by("-placed_at", "-id")
     return qs, counts
+
+
+EXPORT_COLUMNS = (
+    "Order", "Placed", "Status", "Paid", "Customer", "Email", "Phone", "Items", "Units", "Delivery", "County", "Town",
+    "Address", "Payment method", "Receipt", "Subtotal (Ksh)", "Delivery fee (Ksh)", "Total (Ksh)", "Refund due",
+)  # fmt: skip
+
+
+def _cell(value) -> str | int:
+    """Buyers type their own names and addresses: text a spreadsheet would run as a formula gets a leading '."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return f"'{value}"
+    return value
+
+
+def _when(moment) -> str:
+    return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M") if moment else ""
+
+
+def export_rows(qs: QuerySet[Order]) -> Iterator[list]:
+    """The header, then a row per order. Phones are written 0712 345 678, so a spreadsheet keeps them as text."""
+    yield list(EXPORT_COLUMNS)
+    for o in qs.iterator(chunk_size=500):
+        items = list(o.items.all())
+        paid = [p for p in o.payments.all() if p.status == "succeeded"]
+        phone = f"0{o.phone[3:6]} {o.phone[6:9]} {o.phone[9:]}"
+        yield [_cell(v) for v in (
+            o.number, _when(o.placed_at), o.get_status_display(), _when(o.paid_at), o.name, o.email, phone,
+            "; ".join(f"{i.qty} x {i.name}{f' ({i.variant_label})' if i.variant_label else ''}" for i in items),
+            sum(i.qty for i in items), o.get_delivery_method_display(), o.county, o.town, o.address,
+            o.get_payment_method_display(), ", ".join(p.receipt for p in paid if p.receipt),
+            o.subtotal, o.delivery_fee, o.total, "Yes" if o.refund_due else "",
+        )]  # fmt: skip
 
 
 def get_order(number: str) -> Order | None:

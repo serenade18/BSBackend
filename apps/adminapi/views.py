@@ -1,7 +1,10 @@
+import csv
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -45,20 +48,50 @@ class DashboardView(AdminAPIView):
         return Response(data)
 
 
+ORDER_FILTERS = [
+    OpenApiParameter("status", OpenApiTypes.STR, enum=list(services.ORDER_TABS)),
+    Q,
+    OpenApiParameter("from", OpenApiTypes.DATE, description="Placed on or after this day"),
+    OpenApiParameter("to", OpenApiTypes.DATE, description="Placed on or before this day"),
+    OpenApiParameter("paid", OpenApiTypes.STR, enum=list(services.PAID)),
+]
+
+
+def _filtered_orders(request):
+    p = request.query_params
+    return services.admin_orders(
+        p.get("status", "all"), p.get("q", ""), p.get("from", ""), p.get("to", ""), p.get("paid", "")
+    )
+
+
 @extend_schema(tags=["admin orders"])
 class AdminOrderListView(AdminAPIView):
     @extend_schema(
-        parameters=[OpenApiParameter("status", OpenApiTypes.STR, enum=list(services.ORDER_TABS)), Q, PAGE],
+        parameters=[*ORDER_FILTERS, PAGE],
         responses={200: AdminOrderSerializer(many=True)},
     )
     def get(self, request):
-        qs, counts = services.admin_orders(request.query_params.get("status", "all"), request.query_params.get("q", ""))
+        qs, counts = _filtered_orders(request)
         paginator = Standard()
         page = paginator.paginate_queryset(qs, request, view=self)
         response = paginator.get_paginated_response(
             AdminOrderSerializer(page, many=True, context={"request": request}).data
         )
         response.data["counts"] = counts
+        return response
+
+
+@extend_schema(tags=["admin orders"])
+class AdminOrderExportView(AdminAPIView):
+    @extend_schema(parameters=ORDER_FILTERS, responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        """Every order the list's filters match (all pages), as a CSV for Excel or Google Sheets."""
+        qs, _ = _filtered_orders(request)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="orders-{timezone.localdate()}.csv"'
+        response["Cache-Control"] = "no-store"  # buyers' contact details
+        response.write("\ufeff")  # so Excel reads it as UTF-8
+        csv.writer(response).writerows(services.export_rows(qs))
         return response
 
 
@@ -177,6 +210,15 @@ class AdminProductDetailView(AdminAPIView):
         """Delete this size (the last size deletes the product). Refused once it has been ordered."""
         staff.delete_size(self._variant(slug))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductDuplicateView(AdminAPIView):
+    @extend_schema(request=None, responses={201: AdminProductDetailSerializer, 400: FIELD_ERRORS})
+    def post(self, request, slug):
+        """A hidden copy of this size as a product of its own, to edit and publish."""
+        new = staff.duplicate_product(get_object_or_404(ProductVariant, slug=slug))
+        return Response(_detail(request, new.slug), status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["admin products"])
