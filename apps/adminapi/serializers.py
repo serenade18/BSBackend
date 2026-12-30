@@ -173,6 +173,7 @@ class AdminPaymentSerializer(serializers.Serializer):
     status = serializers.CharField()
     phone = serializers.SerializerMethodField()
     receipt = serializers.CharField()
+    paid_with = serializers.CharField()  # pay on delivery only
     failure_reason = serializers.CharField()
     refund_due = serializers.BooleanField(source="order.refund_due")
     created_at = serializers.DateTimeField()

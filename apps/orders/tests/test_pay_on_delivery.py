@@ -118,6 +118,7 @@ def test_from_order_to_collected_and_paid(api, admin_api, shop, point, cod, djan
     ).json()
     assert (done["status"], done["toCollect"], done["payment"]["status"]) == ("delivered", 0, "succeeded")
     assert (done["payments"][0]["paidWith"], done["payments"][0]["receipt"]) == ("mpesa", "TLU4X9K2QP")
+    assert admin_api.get("/api/admin/payments/").json()["results"][0]["paidWith"] == "mpesa"
     report = admin_api.get("/api/admin/reports/").json()
     assert (report["revenue"], report["byPaymentMethod"][0]["name"]) == (197050, "Pay on delivery")
 

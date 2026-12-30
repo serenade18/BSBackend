@@ -106,7 +106,7 @@ def _points():
     return PickupPoint.objects.annotate(
         orders=Count("orders_here", filter=~Q(orders_here__status="cancelled")),
         waiting=Count("orders_here", filter=Q(orders_here__status="shipped")),
-    )
+    ).order_by(*PickupPoint._meta.ordering)  # counting drops the default order
 
 
 @extend_schema(tags=["admin settings"])

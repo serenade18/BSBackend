@@ -33,6 +33,8 @@ def test_import_adds_and_updates_or_saves_nothing(admin_api):
     done = admin_api.post(f"{ADMIN}import/", {"points": rows}, format="json").json()
     assert (done["added"], done["updated"], len(done["points"])) == (1, 1, 2)
     assert PickupPoint.objects.get(name="Posta Kisumu").fee == 300
+    admin_api.post(ADMIN, {**ROW, "county": "Baringo", "town": "Kabarnet"}, format="json")
+    assert [p["county"] for p in admin_api.get(ADMIN).json()] == ["Baringo", "Kisumu", "Kisumu"]
 
     rows = [{**ROW, "name": "Posta Maseno"}, {**ROW, "name": "Posta X", "county": "Nowhere"}]
     bad = admin_api.post(f"{ADMIN}import/", {"points": rows}, format="json")

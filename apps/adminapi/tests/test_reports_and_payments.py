@@ -51,7 +51,7 @@ def test_payments_list_and_totals(admin_api, book):
     row = next(r for r in res["results"] if r["reference"] == "R-1")
     assert row | {"createdAt": None} == {
         "reference": "R-1", "orderNumber": a.number, "customer": "Jane Wanjiku", "provider": "sasapay",
-        "method": "mpesa", "amount": 197100, "status": "succeeded", "phone": "2547****678", "receipt": "SLK1",
+        "method": "mpesa", "amount": 197100, "status": "succeeded", "phone": "2547****678", "receipt": "SLK1", "paidWith": "",
         "failureReason": "", "refundDue": False, "createdAt": None, "completedAt": None,
     }  # fmt: skip
     assert [
