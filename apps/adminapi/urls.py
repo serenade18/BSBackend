@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/orders/export/", views.AdminOrderExportView.as_view(), name="admin-orders-export"),
     path("admin/orders/<str:number>/", views.AdminOrderDetailView.as_view(), name="admin-order"),
     path("admin/products/", views.AdminProductListView.as_view(), name="admin-products"),
+    path("admin/products/export/", views.AdminProductExportView.as_view(), name="admin-products-export"),
     path("admin/products/bulk-delete/", views.AdminProductBulkDeleteView.as_view(), name="admin-products-bulk-delete"),
     path("admin/products/<slug:slug>/", views.AdminProductDetailView.as_view(), name="admin-product"),
     path("admin/products/<slug:slug>/sizes/", views.AdminProductSizeView.as_view(), name="admin-product-sizes"),

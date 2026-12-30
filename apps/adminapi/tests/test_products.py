@@ -1,3 +1,6 @@
+import csv
+import io
+
 import pytest
 
 from apps.catalog.models import Product, ProductVariant
@@ -109,3 +112,44 @@ def test_coming_soon_may_have_no_price_but_going_live_needs_one(admin_api, shop)
     assert res.json() == {"price": ["Enter a price in Ksh."]}
     res = admin_api.patch(f"{LIST}galaxy-z-fold8/", {"status": "active", "price": 250000}, format="json")
     assert res.status_code == 200 and Product.objects.get(pk=shop["fold8"].product_id).status == "active"
+
+
+def test_sorting(admin_api, shop, book):
+    ProductVariant.objects.filter(slug="tcl-75c645").update(stock=3)
+    ProductVariant.objects.filter(slug="galaxy-tab-s10-ultra").update(stock=50, name="a tab in lower case")
+    rows = lambda sort: admin_api.get(LIST, {"sort": sort}).json()["results"]  # noqa: E731
+    column = lambda sort, key: [r[key] for r in rows(sort)]  # noqa: E731
+    assert column("price", "price") == sorted(column("", "price"))
+    assert column("-price", "price") == sorted(column("", "price"), reverse=True)
+    assert column("stock", "stock") == sorted(column("", "stock"))
+    assert column("-stock", "stock")[0] == 50
+    assert column("-sold", "unitsSold") == [2, 2, 0, 0]
+    assert column("newest", "id") == sorted(column("", "id"), reverse=True)
+    assert column("name", "name") == sorted(column("", "name"), key=str.lower)  # case doesn't matter
+    assert column("nonsense", "slug") == column("", "slug")  # the store's order
+
+
+def test_export_follows_the_filters_and_order(admin_api, shop, book):
+    def export(**params):
+        res = admin_api.get(f"{LIST}export/", params)
+        assert res.status_code == 200 and res["Content-Type"].startswith("text/csv")
+        return list(csv.DictReader(io.StringIO(res.content.decode("utf-8-sig"))))
+
+    Product.objects.filter(variants__slug="tcl-75c645").update(best_seller=True, brand="=1+1")
+    rows = export(sort="-price")
+    prices = [int(r["Price (Ksh)"]) for r in rows]
+    assert len(rows) == 4 and prices == sorted(prices, reverse=True)
+    phone = next(r for r in rows if r["Web address"] == "galaxy-s25-ultra-256")
+    assert (phone["Price (Ksh)"], phone["Original price (Ksh)"], phone["Units sold"], phone["Status"]) == (
+        "120000", "130000", "2", "Active"
+    )  # fmt: skip
+    tv = export(best_seller="true", q="tcl")
+    assert [(r["Web address"], r["Best seller"], r["Brand"]) for r in tv] == [("tcl-75c645", "Yes", "'=1+1")]
+    assert [r["Status"] for r in export(status="coming_soon")] == ["Coming soon"]
+
+
+def test_export_has_every_page(admin_api, shop):
+    product = shop["tv"].product
+    for i in range(20):
+        ProductVariant.objects.create(product=product, slug=f"x-{i}", sku=f"X-{i}", name=f"X {i}", spec="x", price=1)
+    assert admin_api.get(f"{LIST}export/").content.decode().strip().count("\n") == 24

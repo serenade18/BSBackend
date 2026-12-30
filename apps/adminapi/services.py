@@ -285,8 +285,21 @@ STOCK = "Enter a whole number, 0 or more."
 SPEC = "Enter a short spec line, like 256GB · 12GB RAM."
 
 
+# ?sort=. Ties, and anything else, keep the store's own order (category, then the size's place in it).
+STORE_ORDER = ("product__category__sort_order", "sort_order", "id")
+PRODUCT_SORTS = {
+    "newest": ("-id",),
+    "name": (Lower("name"),),
+    "price": ("price",),
+    "-price": ("-price",),
+    "stock": ("stock",),
+    "-stock": ("-stock",),
+    "-sold": ("-units_sold",),
+}
+
+
 def admin_products(
-    q: str = "", category: str = "", stock: str = "", status: str = "", best_seller: bool = False
+    q: str = "", category: str = "", stock: str = "", status: str = "", best_seller: bool = False, sort: str = ""
 ) -> QuerySet[ProductVariant]:
     """Each row carries `units_sold`: units in paid orders that weren't cancelled (as the dashboard counts them)."""
     sold = (
@@ -310,7 +323,25 @@ def admin_products(
         qs = qs.filter(product__status=status)
     if best_seller:
         qs = qs.filter(product__best_seller=True)
-    return qs.order_by("product__category__sort_order", "sort_order", "id")
+    return qs.order_by(*PRODUCT_SORTS.get(sort, ()), *STORE_ORDER)
+
+
+PRODUCT_COLUMNS = (
+    "Name", "Spec", "Brand", "Category", "Store", "SKU", "Web address", "Price (Ksh)", "Original price (Ksh)", "Stock",
+    "Status", "Best seller", "Units sold",
+)  # fmt: skip
+
+
+def product_rows(qs: QuerySet[ProductVariant]) -> Iterator[list]:
+    """The header, then a row per size, in the list's order."""
+    yield list(PRODUCT_COLUMNS)
+    for v in qs.iterator(chunk_size=500):
+        p = v.product
+        yield [_cell(value) for value in (
+            v.name, v.spec, p.brand, p.category.name, p.merchant.name if p.merchant_id else "Bigstore", v.sku, v.slug,
+            v.price, "" if v.compare_at_price is None else v.compare_at_price, v.stock, p.get_status_display(),
+            "Yes" if p.best_seller else "", v.units_sold,
+        )]  # fmt: skip
 
 
 @dataclass

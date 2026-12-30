@@ -81,18 +81,22 @@ class AdminOrderListView(AdminAPIView):
         return response
 
 
+def _csv(name, rows):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{name}-{timezone.localdate()}.csv"'
+    response["Cache-Control"] = "no-store"  # staff only; orders carry buyers' contact details
+    response.write("\ufeff")  # so Excel reads it as UTF-8
+    csv.writer(response).writerows(rows)
+    return response
+
+
 @extend_schema(tags=["admin orders"])
 class AdminOrderExportView(AdminAPIView):
     @extend_schema(parameters=ORDER_FILTERS, responses={(200, "text/csv"): OpenApiTypes.STR})
     def get(self, request):
         """Every order the list's filters match (all pages), as a CSV for Excel or Google Sheets."""
         qs, _ = _filtered_orders(request)
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="orders-{timezone.localdate()}.csv"'
-        response["Cache-Control"] = "no-store"  # buyers' contact details
-        response.write("\ufeff")  # so Excel reads it as UTF-8
-        csv.writer(response).writerows(services.export_rows(qs))
-        return response
+        return _csv("orders", services.export_rows(qs))
 
 
 @extend_schema(tags=["admin orders"])
@@ -116,21 +120,37 @@ class AdminOrderDetailView(AdminAPIView):
         return Response(AdminOrderSerializer(self._order(number), context={"request": request}).data)
 
 
+PRODUCT_FILTERS = [
+    Q,
+    OpenApiParameter("category", OpenApiTypes.STR),
+    OpenApiParameter("stock", OpenApiTypes.STR, enum=["low", "out"]),
+    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"]),
+    OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: only best sellers"),
+    OpenApiParameter("sort", OpenApiTypes.STR, enum=list(services.PRODUCT_SORTS), description="Default: store order"),
+]
+
+
+def _filtered_products(request):
+    p = request.query_params
+    return services.admin_products(
+        p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""),
+        best_seller=p.get("best_seller", "").lower() in ("true", "1"), sort=p.get("sort", ""),
+    )  # fmt: skip
+
+
+@extend_schema(tags=["admin products"])
+class AdminProductExportView(AdminAPIView):
+    @extend_schema(parameters=PRODUCT_FILTERS, responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        """Every product the list's filters match (all pages, same order), as a CSV for Excel or Google Sheets."""
+        return _csv("products", services.product_rows(_filtered_products(request)))
+
+
 @extend_schema(tags=["admin products"])
 class AdminProductListView(AdminAPIView):
-    @extend_schema(
-        parameters=[Q, PAGE, OpenApiParameter("category", OpenApiTypes.STR),
-                    OpenApiParameter("stock", OpenApiTypes.STR, enum=["low", "out"]),
-                    OpenApiParameter("status", OpenApiTypes.STR, enum=["active", "hidden", "coming_soon"]),
-                    OpenApiParameter("best_seller", OpenApiTypes.BOOL, description="true: only best sellers")],
-        responses={200: AdminProductSerializer(many=True)},
-    )  # fmt: skip
+    @extend_schema(parameters=[*PRODUCT_FILTERS, PAGE], responses={200: AdminProductSerializer(many=True)})
     def get(self, request):
-        p = request.query_params
-        qs = services.admin_products(
-            p.get("q", ""), p.get("category", ""), p.get("stock", ""), p.get("status", ""),
-            best_seller=p.get("best_seller", "").lower() in ("true", "1"),
-        )  # fmt: skip
+        qs = _filtered_products(request)
         paginator = Standard()
         page = paginator.paginate_queryset(qs, request, view=self)
         return paginator.get_paginated_response(

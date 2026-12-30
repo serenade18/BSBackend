@@ -31,7 +31,7 @@ SLUG_TAKEN = "Another product already uses this web address."
 SEND_EVERY_ITEM = "Send every item once, in the new order."
 GALLERY_GONE = "A gallery photo was removed meanwhile. Reload the page and try again."
 RESERVED_CATEGORY_SLUGS = {"order", "bulk-delete"}  # /api/admin/categories/order/ and …/bulk-delete/ are endpoints
-RESERVED_PRODUCT_SLUGS = {"bulk-delete"}  # /api/admin/products/bulk-delete/
+RESERVED_PRODUCT_SLUGS = {"bulk-delete", "export"}  # /api/admin/products/bulk-delete/ and …/export/
 ALREADY_GONE = "It was already deleted."
 
 
